@@ -1,0 +1,407 @@
+.hero {
+  display: grid;
+  grid-template-columns: 46% 54%;
+  align-items: center;
+  padding-block: clamp(2.8rem, 5vw, 5.25rem) clamp(3.5rem, 5.7vw, 6rem);
+}
+.pitch {
+  position: relative;
+  z-index: 1;
+}
+.eyebrow,
+.section-label {
+  gap: 0.46rem;
+  color: var(--pine);
+  font-size: 0.94rem;
+  font-weight: 700;
+  letter-spacing: 0.046em;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.72rem;
+}
+.eyebrow::before {
+  content: "";
+  width: 1.7rem;
+  height: 3px;
+  background: var(--pine);
+  border-radius: 3px;
+}
+.hero h1 {
+  font-size: clamp(3rem, 5.45vw, 4.7rem);
+  line-height: 1.31;
+  letter-spacing: -0.036em;
+  margin: 1.1rem 0 1.35rem;
+  font-weight: 800;
+}
+.hero em {
+  position: relative;
+  font-style: normal;
+  color: var(--pine);
+  white-space: nowrap;
+}
+.hero em::after {
+  content: "";
+  position: absolute;
+  bottom: 0.035em;
+  left: -1%;
+  width: 97%;
+  height: 0.23em;
+  background: #ffda73;
+  border-radius: 75% 10% 60% 12%;
+  z-index: -1;
+  transform: rotate(-1.5deg);
+}
+.lead {
+  font-size: clamp(1rem, 1.35vw, 1.1rem);
+  line-height: 1.92;
+  color: #334c45;
+  font-weight: 500;
+}
+.hero-actions {
+  display: flex;
+  gap: 0.85rem;
+  margin: 1.8rem 0 0.87rem;
+}
+.hero-actions .btn,
+.guide .btn {
+  min-height: 56px;
+  font-size: 1.04rem;
+  padding: 0.78rem clamp(0.95rem, 1.5vw, 1.6rem);
+  border-radius: 14px;
+}
+.hero-actions .outline {
+  border-color: #90b8a6;
+}
+.art {
+  margin-right: -4%;
+  min-width: 0;
+}
+.art img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.example {
+  background: #eff8f3;
+  padding: 3.3rem 0 2.6rem;
+}
+.example-heading {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 1.6rem;
+}
+.example h2,
+.guide h2 {
+  font-size: clamp(1.6rem, 2.65vw, 2.15rem);
+  letter-spacing: -0.016em;
+}
+.example h2 {
+  margin-top: 0.38rem;
+}
+.toggle-line {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  color: #3e5c53;
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+.toggle-line .switcher button[aria-pressed="true"] {
+  background: var(--pine);
+  color: white;
+}
+.ticket {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: white;
+  border: 1px solid #d8e8df;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.ticket-half {
+  padding: 1.7rem clamp(1.6rem, 3vw, 3rem) 1.34rem;
+  position: relative;
+}
+.ticket-half + .ticket-half {
+  border-left: 2px dashed #dbe8e0;
+}
+.ticket-half + .ticket-half::after,
+.ticket-half + .ticket-half::before {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  width: 1.7rem;
+  height: 1.7rem;
+  background: #eff8f3;
+  left: 0;
+  transform: translateX(-54%);
+  top: -0.85rem;
+}
+.ticket-half + .ticket-half::after {
+  bottom: -0.85rem;
+  top: auto;
+}
+.ticket h3,
+.bill-line,
+.transfer-line {
+  display: flex;
+  align-items: center;
+  gap: 0.77rem;
+}
+.ticket h3 {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 0.35rem;
+}
+.ticket h3 svg {
+  color: var(--pine);
+}
+.ticket h3 b,
+.bill-line b,
+.transfer-line > b {
+  margin-left: auto;
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+.bill-line,
+.transfer-line {
+  min-height: 62px;
+  font-weight: 580;
+}
+.bill-line {
+  line-height: 1.4;
+}
+.bill-line small {
+  display: block;
+}
+.activity-icon {
+  background: var(--mist);
+  color: var(--pine);
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+.transfer-line {
+  gap: 1rem;
+}
+.transfer-line > b {
+  color: var(--pine);
+  font-size: 1.22rem;
+}
+.ticket .hint {
+  margin-top: 0.35rem;
+  background: var(--mist);
+  padding: 0.83rem 1rem;
+  border-radius: 12px;
+  color: #34554a;
+}
+.example-open {
+  text-align: center;
+  margin-top: 1.3rem;
+}
+.example-open .link-btn {
+  font-size: 1rem;
+}
+.guide {
+  padding-block: 4.8rem;
+  text-align: center;
+}
+.guide .help-list {
+  margin: 1.65rem auto;
+  width: min(100%, 860px);
+  text-align: left;
+}
+.guide .btn {
+  min-width: 215px;
+}
+.help-list section + section {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.help-list p {
+  margin-top: 0.45rem;
+  color: var(--muted);
+  line-height: 1.85;
+}
+.recent li,
+.recent a {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.recent li {
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-block: 0.55rem;
+}
+.recent a {
+  font-weight: bold;
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  color: var(--pine);
+}
+.recent-confirm {
+  width: 100%;
+  font-size: 0.92rem;
+}
+.recent-confirm p {
+  margin-bottom: 0.55rem;
+}
+@media (max-width: 990px) {
+  .hero {
+    grid-template-columns: 50% 50%;
+  }
+  .hero-actions {
+    gap: 0.53rem;
+  }
+  .hero-actions .btn {
+    font-size: 0.94rem;
+    min-height: 50px;
+    gap: 0.36rem;
+    padding-inline: 0.85rem;
+  }
+  .toggle-line {
+    flex-direction: column;
+    gap: 0.32rem;
+    align-items: flex-start;
+  }
+  .hero .hint {
+    max-width: 24rem;
+  }
+  .transfer-line {
+    gap: 0.52rem;
+  }
+  .ticket-half {
+    padding: 1.4rem 1.25rem;
+  }
+}
+@media (max-width: 740px) {
+  .hero {
+    grid-template-columns: 1fr;
+    text-align: center;
+    justify-items: center;
+    gap: 1.4rem;
+    padding: 2.3rem 0 1.85rem;
+  }
+  .eyebrow {
+    font-size: 0.875rem;
+    justify-content: center;
+  }
+  .eyebrow::before,
+  .eyebrow::after {
+    content: "";
+    width: 1.15rem;
+    background: var(--pine);
+    border-radius: 3px;
+    height: 2px;
+  }
+  .hero h1 {
+    font-size: clamp(2.7rem, 11.7vw, 3.25rem);
+    line-height: 1.25;
+    margin: 0.83rem 0 1rem;
+  }
+  .hero-actions {
+    justify-content: center;
+    margin-top: 1.35rem;
+  }
+  .hero-actions .btn {
+    font-size: 0.94rem;
+    padding: 0.72rem;
+    min-height: 50px;
+    flex: 1;
+    max-width: 12rem;
+    white-space: nowrap;
+  }
+  .hero .hint {
+    font-size: 0.82rem;
+    margin: auto;
+    max-width: none;
+  }
+  .art {
+    width: min(100%, 425px);
+    margin: 0;
+  }
+  .lead {
+    line-height: 1.8;
+    text-wrap: balance;
+  }
+  .example {
+    padding: 2.3rem 0 1.75rem;
+  }
+  .example-heading {
+    display: block;
+    margin-bottom: 1rem;
+  }
+  .toggle-line {
+    margin-top: 1.1rem;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.55rem;
+    font-size: 0.875rem;
+  }
+  .toggle-line .switcher {
+    min-width: 52%;
+  }
+  .ticket {
+    display: block;
+    overflow: clip;
+  }
+  .ticket-half + .ticket-half {
+    border: 0;
+    border-top: 2px dashed #dbe8e0;
+  }
+  .ticket-half + .ticket-half::after,
+  .ticket-half + .ticket-half::before {
+    top: 0;
+    transform: translateY(-54%);
+    width: 0.675rem;
+    height: 1.35rem;
+    border-radius: 0 1rem 1rem 0;
+  }
+  .ticket-half + .ticket-half::after {
+    left: auto;
+    right: 0;
+    border-radius: 1rem 0 0 1rem;
+  }
+  .guide {
+    padding-block: 2.75rem;
+  }
+  .guide .help-list {
+    padding: 0;
+  }
+}
+@media (max-width: 390px) {
+  .lead {
+    font-size: 1rem;
+  }
+  .hero-actions .btn {
+    font-size: 0.875rem;
+    padding-inline: 0.54rem;
+  }
+  .transfer-line .person {
+    gap: 0.31rem;
+  }
+  .ticket-half {
+    padding: 1.2rem 1rem;
+  }
+}
+@media (max-width: 355px) {
+  .hero-actions svg,
+  .transfer-line .avatar {
+    display: none;
+  }
+  .transfer-line > b {
+    font-size: 1rem;
+  }
+  .ticket h3 {
+    gap: 0.38rem;
+  }
+}

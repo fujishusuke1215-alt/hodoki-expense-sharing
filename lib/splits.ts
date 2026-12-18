@@ -1,81 +1,151 @@
 import type { Expense, ExpenseGroup, Member, Settlement } from "./types";
 
-export function formatYen(amount: number) {
-  return new Intl.NumberFormat("ja-JP", { style: "currency", currency: "JPY", maximumFractionDigits: 0 }).format(amount);
+export type Shares = Record<string, number>;
+const yen = new Intl.NumberFormat("ja-JP", {
+  style: "currency",
+  currency: "JPY",
+  maximumFractionDigits: 0,
+});
+export const formatYen = (amount: number) => yen.format(amount);
+export const formatPercent = (percentage: number) => Number(percentage.toFixed(2)) + "%";
+
+// A member's index is the deterministic tie-breaker, independent of the order
+// in which properties arrived over the network. No yen ever disappear.
+function distribute(total: number, weights: number[]) {
+  const denominator = weights.reduce((sum, weight) => sum + weight, 0);
+  if (!denominator) throw new Error("分ける人を1人以上選んでください。");
+  const numerators = weights.map((weight) => total * weight);
+  const parts = numerators.map((n) => Math.floor(n / denominator));
+  const left = total - parts.reduce((sum, n) => sum + n, 0);
+  const order = numerators
+    .map((n, i) => ({ i, remainder: n % denominator }))
+    .sort((a, b) => b.remainder - a.remainder || a.i - b.i);
+  for (let i = 0; i < left; i++) parts[order[i].i]++;
+  return parts;
 }
 
-export function equalShares(memberIds: string[]) {
-  const count = memberIds.length;
-  if (!count) return {} as Record<string, number>;
-  const base = Math.floor(10_000 / count) / 100;
-  const remainder = Math.round((100 - base * count) * 100);
-  return Object.fromEntries(memberIds.map((id, index) => [id, Number((base + (index < remainder ? 0.01 : 0)).toFixed(2))]));
+function byMember(ids: string[], values: number[]): Shares {
+  return Object.fromEntries(ids.map((id, index) => [id, values[index]]));
 }
 
-export function normalizeShares(source: Record<string, number>, members: Member[]) {
-  const ids = members.map((member) => member.id);
-  const total = ids.reduce((sum, id) => sum + Math.max(0, source[id] || 0), 0);
-  if (total <= 0) return equalShares(ids);
-  const raw = ids.map((id) => (Math.max(0, source[id] || 0) / total) * 10_000);
-  const floors = raw.map(Math.floor);
-  const remainder = 10_000 - floors.reduce((sum, value) => sum + value, 0);
-  const order = raw.map((value, index) => ({ index, fraction: value - floors[index] })).sort((a, b) => b.fraction - a.fraction || a.index - b.index);
-  for (let index = 0; index < remainder; index += 1) floors[order[index].index] += 1;
-  return Object.fromEntries(ids.map((id, index) => [id, floors[index] / 100]));
+export function equalShares(memberIds: string[], selected = memberIds): Shares {
+  const included = new Set(selected);
+  if (!included.size) throw new Error("分ける人を1人以上選んでください。");
+  // Preserve equality in the existing percentage map, even for thirds.
+  // Rounding here would weight the first person more heavily on large bills.
+  return byMember(
+    memberIds,
+    memberIds.map((id) => (included.has(id) ? 100 / included.size : 0)),
+  );
 }
 
-export function amountByPercent(amount: number, shares: Record<string, number>, members: Member[]) {
-  if (!members.length) return {} as Record<string, number>;
-  const raw = members.map((member) => (amount * (shares[member.id] || 0)) / 100);
-  const whole = raw.map(Math.floor);
-  const remainder = amount - whole.reduce((sum, value) => sum + value, 0);
-  const order = raw.map((value, index) => ({ index, fraction: value - whole[index] })).sort((a, b) => b.fraction - a.fraction || a.index - b.index);
-  for (let index = 0; index < remainder; index += 1) whole[order[index % order.length].index] += 1;
-  return Object.fromEntries(members.map((member, index) => [member.id, whole[index]]));
+export function isEven(shares: Shares) {
+  const positive = Object.values(shares).filter((value) => value > 0);
+  return positive.length > 0 && positive.every((value) => value === positive[0]);
 }
 
-export function expenseAllocations(expense: Expense, group: Pick<ExpenseGroup, "members" | "shares">) {
+// A 50 / 50 / 0 split is even for two participants, but not for the whole group.
+export function evenlyAmongAll(shares: Shares) {
+  return isEven(shares) && Object.values(shares).every((value) => value > 0);
+}
+
+// For a percentage editor only. Equal splits are never booked from this preview.
+export function toPercentages(weights: Shares, members: Member[]): Shares {
+  const ids = members.map((m) => m.id);
+  const values = distribute(
+    10000,
+    ids.map((id) => weights[id]),
+  );
+  return byMember(
+    ids,
+    values.map((n) => n / 100),
+  );
+}
+
+export function amountByPercent(amount: number, shares: Shares, members: Member[]): Shares {
+  const ids = members.map((m) => m.id);
+  const values = ids.map((id) => shares[id]);
+  // Integer weights: amount <= 100,000,000 and weight <= 10,000.
+  // Older stored percentages keep their explicit ratios, including 33.34/33.33/33.33.
+  let weights: number[];
+  if (isEven(shares)) weights = values.map((n) => (n > 0 ? 1 : 0));
+  else if (values.every((n) => Math.round(n * 100) / 100 === n))
+    weights = values.map((n) => Math.round(n * 100));
+  else weights = values; // Historical maps with extra precision.
+  return byMember(ids, distribute(amount, weights));
+}
+
+export function expenseAllocations(
+  expense: Expense,
+  group: Pick<ExpenseGroup, "members" | "shares">,
+) {
   return amountByPercent(expense.amount, expense.shares ?? group.shares, group.members);
 }
 
-export function calculateLedger(group: Pick<ExpenseGroup, "members" | "shares" | "expenses"> & Partial<Pick<ExpenseGroup, "repayments">>) {
-  const paid = Object.fromEntries(group.members.map((member) => [member.id, 0])) as Record<string, number>;
-  const owed = Object.fromEntries(group.members.map((member) => [member.id, 0])) as Record<string, number>;
-  const sent = Object.fromEntries(group.members.map((member) => [member.id, 0])) as Record<string, number>;
-  const received = Object.fromEntries(group.members.map((member) => [member.id, 0])) as Record<string, number>;
+type LedgerInput = Pick<ExpenseGroup, "members" | "shares" | "expenses"> &
+  Partial<Pick<ExpenseGroup, "repayments">>;
+
+export function calculateLedger(group: LedgerInput) {
+  const entries = group.members.map((member) => ({
+    member,
+    paid: 0,
+    owed: 0,
+    sent: 0,
+    received: 0,
+  }));
+  const people = new Map(entries.map((row) => [row.member.id, row]));
+  let total = 0;
   for (const expense of group.expenses) {
-    paid[expense.payerId] = (paid[expense.payerId] || 0) + expense.amount;
+    total += expense.amount;
+    people.get(expense.payerId)!.paid += expense.amount;
     const allocations = expenseAllocations(expense, group);
-    for (const member of group.members) owed[member.id] += allocations[member.id] || 0;
+    for (const row of entries) row.owed += allocations[row.member.id];
   }
   for (const repayment of group.repayments ?? []) {
-    sent[repayment.fromId] = (sent[repayment.fromId] || 0) + repayment.amount;
-    received[repayment.toId] = (received[repayment.toId] || 0) + repayment.amount;
+    people.get(repayment.fromId)!.sent += repayment.amount;
+    people.get(repayment.toId)!.received += repayment.amount;
   }
-  const balances = group.members.map((member) => ({
-    member,
-    paid: paid[member.id] || 0,
-    owed: owed[member.id] || 0,
-    sent: sent[member.id] || 0,
-    received: received[member.id] || 0,
-    net: (paid[member.id] || 0) - (owed[member.id] || 0) + (sent[member.id] || 0) - (received[member.id] || 0),
+  const balances = entries.map((row) => ({
+    ...row,
+    net: row.paid - row.owed + row.sent - row.received,
   }));
-  const creditors = balances.filter((entry) => entry.net > 0).map((entry) => ({ member: entry.member, remaining: entry.net }));
-  const debtors = balances.filter((entry) => entry.net < 0).map((entry) => ({ member: entry.member, remaining: -entry.net }));
-  creditors.sort((a, b) => b.remaining - a.remaining);
-  debtors.sort((a, b) => b.remaining - a.remaining);
+  const queue = (sign: 1 | -1) =>
+    balances
+      .filter((row) => sign * row.net > 0)
+      .map((row) => ({ member: row.member, amount: sign * row.net }))
+      .sort((a, b) => b.amount - a.amount);
+  const creditors = queue(1),
+    debtors = queue(-1);
   const settlements: Settlement[] = [];
-  let creditorIndex = 0;
-  let debtorIndex = 0;
-  while (creditorIndex < creditors.length && debtorIndex < debtors.length) {
-    const creditor = creditors[creditorIndex];
-    const debtor = debtors[debtorIndex];
-    const amount = Math.min(creditor.remaining, debtor.remaining);
-    if (amount > 0) settlements.push({ from: debtor.member, to: creditor.member, amount });
-    creditor.remaining -= amount;
-    debtor.remaining -= amount;
-    if (creditor.remaining === 0) creditorIndex += 1;
-    if (debtor.remaining === 0) debtorIndex += 1;
+  let i = 0,
+    j = 0;
+  while (i < creditors.length && j < debtors.length) {
+    const to = creditors[i],
+      from = debtors[j];
+    const amount = Math.min(to.amount, from.amount);
+    settlements.push({ from: from.member, to: to.member, amount });
+    to.amount -= amount;
+    from.amount -= amount;
+    if (!to.amount) i++;
+    if (!from.amount) j++;
   }
-  return { balances, settlements, total: group.expenses.reduce((sum, expense) => sum + expense.amount, 0) };
+  return {
+    total,
+    balances,
+    settlements,
+    outstanding: settlements.reduce((sum, row) => sum + row.amount, 0),
+  };
+}
+
+export type Ledger = ReturnType<typeof calculateLedger>;
+
+export function settlementNote(title: string, ledger: Ledger) {
+  const transfers = ledger.settlements.map(
+    (s) => `${s.from.name} → ${s.to.name}　${formatYen(s.amount)}`,
+  );
+  return [
+    `${title}｜精算メモ`,
+    `立て替え合計 ${formatYen(ledger.total)}`,
+    ...(transfers.length ? transfers : ["精算はありません"]),
+  ].join("\n");
 }

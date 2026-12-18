@@ -1,0 +1,162 @@
+import { AxeBuilder } from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+async function fits(page: Page) {
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
+    .toBeLessThanOrEqual(0);
+  const errors = await page
+    .locator("dialog[open],main,.plan-list,.ticket,.record-body,.switcher")
+    .evaluateAll((nodes) =>
+      nodes
+        .filter((el) => el.clientWidth > 0 && el.scrollWidth - el.clientWidth > 1)
+        .map((el) => el.className || el.tagName),
+    );
+  expect(errors).toEqual([]);
+}
+
+async function accessible(page: Page) {
+  const scan = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(
+    scan.violations.map((v) => [
+      v.id,
+      v.help,
+      v.nodes.slice(0, 3).map((n) => [n.target, n.failureSummary]),
+    ]),
+  ).toEqual([]);
+}
+
+test("トップ、入力、サンプル、精算記録の主要画面でアクセシビリティを検査", async ({ page }) => {
+  await page.goto("/");
+  await accessible(page);
+  const open = page.getByRole("button", { name: "グループを作る" }).first();
+  await open.click();
+  await expect(page.getByLabel("グループ名")).toBeFocused();
+  await accessible(page);
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+  await page.getByRole("link", { name: "サンプルで試す" }).click();
+  await expect(page.getByRole("heading", { name: "鎌倉日帰り旅" })).toBeVisible();
+  await accessible(page);
+  await page.locator(".add-main").click();
+  await page.getByRole("button", { name: "割合を指定" }).click();
+  await accessible(page);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /みおからはる/ }).click();
+  await accessible(page);
+});
+
+test("登録前の入力ミスを表示し、キーボードから閉じられる", async ({ page }) => {
+  await page.goto("/?new=1");
+  const form = page.getByRole("dialog");
+  await expect(form).toBeVisible();
+  await form.getByLabel("グループ名").fill("部活");
+  await form.getByLabel("1人目のニックネーム").fill("あき");
+  await form.getByRole("button", { name: "グループを作成" }).click();
+  await expect(form.getByRole("alert")).toContainText("2人分");
+  await form.getByLabel("2人目のニックネーム").fill("あき");
+  await form.getByRole("button", { name: "グループを作成" }).click();
+  await expect(form.getByRole("alert")).toContainText("同じ名前");
+  await page.keyboard.press("Escape");
+  await expect(form).toHaveCount(0);
+});
+
+for (const width of [320, 375, 390, 412, 768, 1024, 1280]) {
+  test(`${width}pxでトップ・精算・割合・メンバーを操作できる`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width >= 1024 ? 900 : 844 });
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("/");
+    await expect(page.getByRole("img", { name: /海辺/ })).toBeVisible();
+    await page.locator("picture img").evaluate((image: HTMLImageElement) => image.decode());
+    await fits(page);
+    await page.screenshot({ path: info.outputPath("home.png"), animations: "disabled" });
+    await page.getByRole("link", { name: "サンプルで試す" }).click();
+    await expect(page.locator(".summary-plan")).toBeVisible();
+    await fits(page);
+    await page.screenshot({
+      path: info.outputPath("demo.png"),
+      animations: "disabled",
+      fullPage: width >= 1024,
+    });
+    await page.locator(".add-main").click();
+    await page.getByLabel("何に使った？").fill("入場料");
+    await page.getByLabel("金額（円）").fill("900");
+    await page.getByRole("button", { name: "割合を指定" }).click();
+    await fits(page);
+    await page.getByRole("button", { name: "キャンセル" }).click();
+    await page.getByRole("button", { name: /メンバー/ }).click();
+    await page.getByRole("button", { name: "みおを編集" }).click();
+    await page.getByLabel("ニックネーム").fill("ながい名前".repeat(8));
+    await page.getByRole("button", { name: "変更を保存" }).click();
+    await expect(page.locator(".balance-row")).toHaveCount(3);
+    await fits(page);
+    await page.getByRole("button", { name: /精算履歴/ }).click();
+    await expect(page.getByText("まだ精算の記録はありません")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+
+test("30人の長い名前や大きい金額が小さな画面でも切れない", async ({ page, request }, info) => {
+  const members = Array.from({ length: 30 }, (_, i) => ({
+    id: "person" + i,
+    name: "旅行の参加者".repeat(6) + String(i + 1),
+  }));
+  const initial = {
+    title: "みんなで海へ".repeat(12),
+    members,
+    shares: Object.fromEntries(members.map((m) => [m.id, 100 / 30])),
+  };
+  const created = await request.post("/api/groups", { data: initial });
+  expect(created.status()).toBe(201);
+  const { group } = await created.json();
+  const expenses = [
+    {
+      id: "one",
+      title: "全員分の宿泊代",
+      amount: 100000000,
+      payerId: members[0].id,
+      date: "2026-07-10",
+      shares: null,
+    },
+    {
+      id: "two",
+      title: "全員分の食事代",
+      amount: 99000000,
+      payerId: members[1].id,
+      date: "2026-07-11",
+      shares: null,
+    },
+  ];
+  const changed = await request.put("/api/groups/" + group.id, {
+    data: { version: 1, group: { ...group, expenses } },
+  });
+  expect(changed.status()).toBe(200);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/g/" + group.id);
+  const total = page.locator(".summary-total strong");
+  await expect(total).toContainText("199,000,000");
+  for (const width of [320, 430, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.screenshot({
+      path: info.outputPath("group-" + width + ".png"),
+      animations: "disabled",
+    });
+    await fits(page);
+    const lines = await total.evaluate(
+      (el) => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight),
+    );
+    expect(lines, "合計を桁の途中で折り返さない").toBeLessThan(1.1);
+  }
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.locator(".add-main").click();
+  await page.getByLabel("金額（円）").fill("100000000");
+  await page.getByRole("button", { name: "割合を指定" }).click();
+  await fits(page);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /メンバー/ }).click();
+  await expect(page.locator(".balance-row")).toHaveCount(30);
+  await fits(page);
+});

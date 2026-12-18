@@ -3,7 +3,11 @@ import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 
 const worker = {
-  fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
+  async fetch(
+    request: Request,
+    env: Cloudflare.Env,
+    ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>,
+  ) {
     let binding = ctx.props?.CONNECTORS;
     // Local preview emulates the same request-scoped capability. This branch and
     // the auxiliary service binding are absent from production builds.
@@ -17,13 +21,25 @@ const worker = {
         },
         async invoke(connectorId, actionName, args) {
           if (Date.now() >= expiresAt) {
-            return { status: "request_context_expired", message: "This request has expired. Please try again." };
+            return {
+              status: "request_context_expired",
+              message: "This request has expired. Please try again.",
+            };
           }
           return preview.invoke(connectorId, actionName, args);
         },
       };
     }
-    return runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
+    const response = await runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
+    const path = new URL(request.url).pathname;
+    if (!path.startsWith("/g/") && !path.startsWith("/api/groups")) return response;
+    // A shared group URL acts as a bearer capability. Keep it out of referrals,
+    // caches and indexes even when responding to a missing or invalid group.
+    const guarded = new Response(response.body, response);
+    guarded.headers.set("Cache-Control", "private, no-store");
+    guarded.headers.set("Referrer-Policy", "no-referrer");
+    guarded.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return guarded;
   },
 };
 
