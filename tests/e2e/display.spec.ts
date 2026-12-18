@@ -6,7 +6,9 @@ async function fits(page: Page) {
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
     .toBeLessThanOrEqual(0);
   const errors = await page
-    .locator("dialog[open],main,.plan-list,.ticket,.record-body,.switcher")
+    .locator(
+      "dialog[open],main,.plan-list,.ticket,.record-body,.switcher,.list-tools,.list-actions,.face-grid,.member-input",
+    )
     .evaluateAll((nodes) =>
       nodes
         .filter((el) => el.clientWidth > 0 && el.scrollWidth - el.clientWidth > 1)
@@ -35,6 +37,12 @@ test("トップ、入力、サンプル、精算記録の主要画面でアク�
   await open.click();
   await expect(page.getByLabel("グループ名")).toBeFocused();
   await accessible(page);
+  const icon = page.getByRole("button", { name: /1人目のアイコン/ });
+  await icon.click();
+  await expect(page.locator(".face-grid button")).toHaveCount(12);
+  await accessible(page);
+  await page.keyboard.press("Escape");
+  await expect(icon).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(open).toBeFocused();
   await page.getByRole("link", { name: "サンプルで試す" }).click();
@@ -79,9 +87,15 @@ for (const width of [320, 375, 390, 412, 768, 1024, 1280]) {
     await page.screenshot({
       path: info.outputPath("demo.png"),
       animations: "disabled",
-      fullPage: width >= 1024,
+      fullPage: true,
     });
-    await page.locator(".add-main").click();
+    await page.getByLabel("表示する日程").selectOption("outing");
+    await fits(page);
+    await page
+      .locator(".list-tools")
+      .screenshot({ path: info.outputPath("outing.png"), animations: "disabled" });
+    await page.getByRole("button", { name: "この日の立て替えを追加" }).click();
+    await expect(page.getByLabel("支払日")).toHaveValue("2026-06-13");
     await page.getByLabel("何に使った？").fill("入場料");
     await page.getByLabel("金額（円）").fill("900");
     await page.getByRole("button", { name: "割合を指定" }).click();
@@ -89,9 +103,16 @@ for (const width of [320, 375, 390, 412, 768, 1024, 1280]) {
     await page.getByRole("button", { name: "キャンセル" }).click();
     await page.getByRole("button", { name: /メンバー/ }).click();
     await page.getByRole("button", { name: "みおを編集" }).click();
+    await page.getByRole("button", { name: /3人目のアイコン/ }).click();
+    await expect(
+      page.getByRole("button", { name: "しま模様の服とポニーテール", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await fits(page);
+    await page.getByRole("button", { name: "赤いキャップ" }).click();
     await page.getByLabel("ニックネーム").fill("ながい名前".repeat(8));
     await page.getByRole("button", { name: "変更を保存" }).click();
     await expect(page.locator(".balance-row")).toHaveCount(3);
+    await expect(page.locator('.balance-row [data-portrait="cap"]')).toHaveCount(1);
     await fits(page);
     await page.getByRole("button", { name: /精算履歴/ }).click();
     await expect(page.getByText("まだ精算の記録はありません")).toBeVisible();

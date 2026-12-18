@@ -103,7 +103,7 @@ test("一部を返すときは残額を案内し、返し過ぎや同じ人の�
 
 test("選んだ人だけで端数を配分し、明細の負担割合を変更してから削除できる", async ({ page }) => {
   await page.goto("/demo");
-  await page.getByRole("button", { name: "立て替えを追加", exact: true }).click();
+  await page.locator(".add-main").click();
   await page.getByLabel("何に使った？").fill("おみやげ");
   await page.getByLabel("金額（円）").fill("１，００１");
   await page.getByRole("button", { name: "参加者を選ぶ" }).click();
@@ -127,6 +127,34 @@ test("選んだ人だけで端数を配分し、明細の負担割合を変更�
   await expect(page.locator(".summary-total")).toContainText("10,200");
 });
 
+test("一覧の追加ボタンは表示中の日程と支払日を引き継ぎ、日程なしにも切り替えられる", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  const actions = page.getByRole("group", { name: "日程と立て替えの追加" });
+  const select = page.getByLabel("表示する日程");
+  const form = page.getByRole("dialog");
+  await actions.getByRole("button", { name: "立て替えを追加" }).click();
+  const selected = form.getByRole("combobox", { name: "日程", exact: true });
+  await expect(selected).toHaveValue("");
+  await page.keyboard.press("Escape");
+  await select.selectOption("outing");
+  await page.getByLabel("立て替えを検索").fill("ランチ");
+  await actions.getByRole("button", { name: "この日の立て替えを追加" }).click();
+  await expect(selected).toHaveValue("outing");
+  await expect(form.getByLabel("支払日")).toHaveValue("2026-06-13");
+  await form.getByLabel("何に使った？").fill("拝観料");
+  await form.getByLabel("金額（円）").fill("900");
+  await form.getByRole("button", { name: "立て替えを保存" }).click();
+  await expect(select).toHaveValue("outing");
+  await expect(page.locator(".filter-status")).toContainText("表示中の4件　￥11,100");
+  await expect(page.locator(".entry").filter({ hasText: "拝観料" })).toContainText("鎌倉・江の島");
+  await select.selectOption("none");
+  await expect(page.locator(".entry")).toHaveCount(0);
+  await actions.getByRole("button", { name: "立て替えを追加" }).click();
+  await expect(selected).toHaveValue("");
+});
+
 test("検索と日程の絞り込みは精算額に影響せず、日程を消しても支払いは残る", async ({ page }) => {
   await page.goto("/demo");
   await page.getByRole("button", { name: "日程を追加" }).click();
@@ -136,7 +164,7 @@ test("検索と日程の絞り込みは精算額に影響せず、日程を消�
   await dialog.getByRole("button", { name: "日程を追加" }).click();
   await expect(page.locator(".filter-status")).toContainText("表示中の0件");
   await expect(page.locator(".plan-bottom")).toContainText("3,000");
-  await page.locator(".add-main").click();
+  await page.getByRole("button", { name: "この日の立て替えを追加" }).click();
   await expect(dialog.getByLabel("支払日")).toHaveValue("2026-07-02");
   await dialog.getByLabel("何に使った？").fill("お茶");
   await dialog.getByLabel("金額（円）").fill("600");

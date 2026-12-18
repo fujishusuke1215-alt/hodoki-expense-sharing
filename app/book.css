@@ -38,6 +38,7 @@
 .row-actions,
 .balance-main,
 .list-tools,
+.list-actions,
 .outing-filter,
 .repay-row,
 .filter-status,
@@ -312,9 +313,12 @@
   padding: 1.2rem 0;
   flex-wrap: wrap;
 }
-.list-tools > button {
+.list-actions {
   margin-left: auto;
-  white-space: nowrap;
+  gap: 1.1rem;
+}
+.list-actions .btn {
+  min-height: 44px;
 }
 .search-field {
   position: relative;
@@ -366,6 +370,9 @@
 }
 .filter-status .link-btn {
   margin-left: auto;
+}
+.current-outing {
+  display: none;
 }
 .entry,
 .balance-row,
@@ -602,6 +609,17 @@
 .dialog-notice + [inert] {
   opacity: 0.65;
 }
+@media (max-width: 1060px) {
+  .list-tools:has(.outing-filter) .search-field {
+    width: 100%;
+  }
+  .outing-filter {
+    max-width: 100%;
+  }
+  .outing-filter .select {
+    flex: 1;
+  }
+}
 @media (max-width: 930px) {
   .summary {
     grid-template-columns: minmax(225px, 0.76fr) minmax(0, 1.6fr);
@@ -670,8 +688,10 @@
   .list-tools .search-field {
     width: 100%;
   }
-  .outing-filter {
-    max-width: 100%;
+  .list-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.5rem;
   }
   .balance-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -820,6 +840,11 @@
   .plan-names .avatar {
     display: none;
   }
+  .plan-names .portrait {
+    display: inline-flex;
+    width: 1.38rem;
+    height: 1.38rem;
+  }
   .group-title .people .avatar:nth-child(n + 4) {
     display: none;
   }
@@ -872,12 +897,17 @@
     flex: auto;
     max-width: 100%;
   }
-  .outing-filter .select {
-    flex: 1;
-  }
   .outing-filter select,
   .search-field input[type="search"] {
     font-size: 1rem;
+  }
+  .current-outing {
+    display: block;
+    width: 100%;
+    padding-top: 0.55rem;
+  }
+  .filter-status {
+    padding-block: 0.28rem;
   }
   .entry summary {
     display: grid;
@@ -974,6 +1004,11 @@
   background: #fff3cf;
 }
 @media (max-width: 420px) {
+  .list-actions .btn {
+    font-size: 0.875rem;
+    gap: 0.25rem;
+    padding-inline: 0.6rem;
+  }
   .book .bar nav {
     gap: 0.51rem;
   }
@@ -984,11 +1019,6 @@
   }
   .form-pair {
     grid-template-columns: 1fr;
-  }
-  .plan-names .portrait {
-    display: inline-flex;
-    width: 1.38rem;
-    height: 1.38rem;
   }
   .plan-names .person {
     gap: 0.26rem;
@@ -1040,5 +1070,10 @@
   }
   .summary-total:has(.long-total) button b {
     margin: 0 0 0 auto;
+  }
+}
+@media (max-width: 370px) {
+  .list-actions svg {
+    display: none;
   }
 }

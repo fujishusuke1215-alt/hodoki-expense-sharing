@@ -15,6 +15,7 @@ flowchart LR
     Book -->|共有| Client["HTTP クライアント"]
     Client --> Routes["Workers / Vinext<br/>API と入力検証"]
     Routes -->|Drizzle ORM| DB[("Cloudflare D1")]
+    Routes -->|96pxのアイコン| Icons[("Cloudflare R2")]
 ```
 
 | 関心ごと | 実装 |
@@ -26,6 +27,7 @@ flowchart LR
 | メンバーや日程の増減、過去の割合の保持 | [group-changes.ts](../lib/group-changes.ts)・[設定フォーム](../components/hodoki/SettingsForms.tsx) |
 | 通信、競合、端末内のグループ履歴 | [groups-client.ts](../lib/groups-client.ts) |
 | APIの入力と永続化 | [本文の読み取り](../lib/group-api.ts)・[Zodスキーマ](../lib/group-input.ts)・[DB定義](../db/schema.ts) |
+| メンバーのアイコン | [選択画面](../components/hodoki/MemberIcon.tsx)・[切り抜き](../components/hodoki/PhotoCrop.tsx)・[画像の保存処理](../lib/avatar-store.ts) |
 
 ## 2. 誰がいくら負担するか
 
@@ -63,7 +65,7 @@ D1の `groups` テーブルに1グループを1行で保存する。[最初の�
 | 列 | 責務 |
 | --- | --- |
 | `id` / `title` | サーバーが生成するUUIDの主キーと、グループ名 |
-| `members` / `shares` | 登録順のメンバー配列と、メンバーIDごとの標準負担割合 |
+| `members` / `shares` | 登録順のメンバー配列（ID、名前、任意のアイコン）と、メンバーIDごとの標準負担割合 |
 | `activities` | 日程のID・名前・日付。明細の支払日とは独立 |
 | `expenses` | 明細ID、名前、金額、支払日、立て替えた人のID、日程ID、個別割合。割合が `null` の明細はグループ設定に従う |
 | `repayments` | 精算記録ID、返した人と受け取った人のID、金額、日付、任意のメモ |
@@ -82,8 +84,9 @@ D1の `groups` テーブルに1グループを1行で保存する。[最初の�
 | [POST /api/groups](../app/api/groups/route.ts) | `title`、`members`、`shares` | 201。明細、日程、精算履歴が空のグループ |
 | [GET /api/groups/{id}](../app/api/groups/%5Bid%5D/route.ts) | 共有リンクのID | 200。対象のグループ |
 | [PUT /api/groups/{id}](../app/api/groups/%5Bid%5D/route.ts) | 読み込んだ `version` と変更後の `group` 全体 | 200。更新番号を1増やしたグループ |
+| [GET /api/groups/{id}/avatars/{photoId}](../app/api/groups/%5Bid%5D/avatars/%5BphotoId%5D/route.ts) | グループIDと現在の画像ID | 200。96×96ピクセルのPNG。参照のない画像は404 |
 
-いずれもJSONの `group` に保存結果を返す。作成要求の例は次のとおり。
+グループの作成・取得・更新ではJSONの `group` に結果を返す。例えば次の内容でグループを作成できる。
 
 ```json
 {
@@ -125,3 +128,10 @@ sequenceDiagram
 一覧を返すAPIは設けず、グループのURLを知る人に閲覧と編集を許可する。共有ページとAPIでは [Worker](../worker/index.ts) が `no-store`、`no-referrer`、`noindex, nofollow` を返す。これらは意図しない露出を減らすための補助策で、リンクを受け取った人のアクセスを制限するものではない。
 
 ブラウザー内のグループ履歴はID、タイトル、更新時刻だけを保存し、記録の本文は保存しない。共有端末での注意点や削除範囲は[利用上の制約](requirements.md#共有と利用上の制約)にまとめた。
+
+## 7. メンバーの画像と共有範囲
+
+- `members[].icon` を省略すると頭文字、[所定の名前](../lib/avatars.ts)を設定するとイラストを表示する。既存グループもそのまま開ける。
+- 端末の画像はブラウザーで丸く切り抜き、枠外を白にする。送信するのは96×96ピクセルのRGBA値をBase64にした `{ pixels }` だけ。元ファイル名や撮影情報は送らない。APIは長さと文字種を検証し、固定寸法のPNGを生成する。サンプルではこの通信を行わない。
+- R2の画像には更新ごとに別のIDを割り当て、D1には `{ photoId }` のみを保存する。金額だけを更新する際に画像本体を送る必要はない。既存IDを維持できるのは同じグループの同じメンバーに限る。画像URLにも共有用のグループIDが含まれるので、画像URLも参加者以外に送らない。
+- D1とR2には共通のトランザクションがない。画像を先に書き、D1のバージョン付き更新に成功したら旧画像を削除する。画像転送の失敗や更新競合が確定したら、今回追加した画像を削除する。DBの確定結果が不明な場合や削除に失敗した場合は未参照の画像が残り得る。取得時にもD1の現行メンバーを確認し、参照されなくなった画像を返さない。[保存処理と障害時のテスト](../tests/avatar-store.test.mjs)

@@ -17,10 +17,11 @@
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:e2e": "playwright test",
-    "format:check": "prettier --check \"app/**/*.{tsx,ts,css}\" \"components/hodoki/**/*.{ts,tsx}\" \"lib/{forms,splits,sample,types,group-input,group-api,groups-client,group-changes}.ts\" \"tests/**/*.{mjs,ts}\" playwright.config.ts scripts/local-db.mjs worker/index.ts"
+    "format:check": "prettier --check \"app/**/*.{tsx,ts,css}\" \"components/hodoki/**/*.{ts,tsx}\" \"lib/{avatars,avatar-store,forms,splits,sample,types,group-input,group-api,groups-client,group-changes}.ts\" \"tests/**/*.{mjs,ts}\" playwright.config.ts scripts/local-db.mjs worker/index.ts"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",
+    "fast-png": "8.0.0",
     "lucide-react": "^1.31.0",
     "next": "16.3.4",
     "react": "19.2.6",

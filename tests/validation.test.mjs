@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { isDay, parseYen, parsePercent } from "../lib/forms.ts";
 import { creationInput, changeInput } from "../lib/group-input.ts";
 import { exampleTrip } from "../lib/sample.ts";
+import { pixelLength, portraits } from "../lib/avatars.ts";
 
 test("全角・カンマ区切りと円の記号を扱い、誤入力を別の金額に変換しない", () => {
   for (const v of ["1,234", "￥１，２３４", "１２３４円", "  ¥1,234  ", "1234"])
@@ -62,6 +63,33 @@ test("新規作成で名前やIDの重複、割合と人数の不一致を拒否
     { shares: { haru: 50, sota: 51, mio: -1 } },
   ])
     assert.equal(creationInput.safeParse({ ...group, ...changes }).success, false);
+});
+
+test("アイコンは省略、既定の顔、所定サイズの画素だけを新規登録できる", () => {
+  const trip = exampleTrip();
+  const sample = (icon) => ({
+    ...trip,
+    members: trip.members.map((m) => ({ id: m.id, name: m.name, icon })),
+  });
+  for (const icon of [undefined, ...Object.keys(portraits), { pixels: "A".repeat(pixelLength) }]) {
+    assert.ok(creationInput.safeParse(sample(icon)).success);
+  }
+  for (const icon of [
+    "unknown",
+    "https://invalid.example/face.jpg",
+    "data:image/svg+xml;base64,AA",
+    "constructor",
+    null,
+    { pixels: "A".repeat(pixelLength - 1) },
+    { pixels: "A".repeat(pixelLength + 1) },
+    { pixels: "!".repeat(pixelLength) },
+    { pixels: "A".repeat(pixelLength), photoId: crypto.randomUUID() },
+    { photoId: "abc" },
+  ]) {
+    assert.equal(creationInput.safeParse(sample(icon)).success, false);
+    assert.equal(changeInput.safeParse({ version: 1, group: sample(icon) }).success, false);
+  }
+  assert.equal(creationInput.safeParse(sample({ photoId: crypto.randomUUID() })).success, false);
 });
 
 test("更新時はバージョンと完全な配列を要求する", () => {

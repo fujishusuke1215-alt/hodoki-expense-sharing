@@ -9,8 +9,9 @@ import {
   updateRow,
 } from "../../lib/group-changes";
 import { calculateLedger, formatYen } from "../../lib/splits";
-import type { ExpenseGroup } from "../../lib/types";
-import { Actions, CopyButton, DayField, NameField, FormError } from "./common";
+import type { ExpenseGroup, MemberDraft } from "../../lib/types";
+import { Actions, CopyButton, DayField, FormError } from "./common";
+import MemberIcon from "./MemberIcon";
 import { SplitFields, useSplit } from "./SplitFields";
 import type { SaveForm, Editor } from "./editor";
 
@@ -73,7 +74,9 @@ export function MemberForm({
   onClose,
   onSave,
 }: SaveForm & Extract<Editor, { kind: "member" }>) {
-  const [name, setName] = useState(item?.name ?? "");
+  const [draft, setDraft] = useState<MemberDraft>({ name: item?.name ?? "", icon: item?.icon });
+  const { name } = draft;
+  const index = item ? group.members.findIndex((m) => m.id === item.id) : group.members.length;
   const [keep, setKeep] = useState(true);
   const [error, setError] = useState("");
   function submit(e: FormEvent) {
@@ -83,27 +86,44 @@ export function MemberForm({
       return setError("この名前は使われています。見分けられる名前にしてください。");
     if (!item && group.members.length >= limits.members)
       return setError("メンバーは30人までです。");
-    const member = { id: item?.id ?? crypto.randomUUID(), name: name.trim() };
+    const member = { ...draft, id: item?.id ?? crypto.randomUUID(), name: name.trim() };
     onSave(
       item
         ? { ...group, members: updateRow(group.members, member) }
         : addMember(group, member, keep),
-      item ? "表示名を変更しました" : "メンバーを追加しました",
+      item ? "メンバーの情報を変更しました" : "メンバーを追加しました",
     );
   }
   return (
     <form onSubmit={submit}>
       <div className="form-body">
-        <NameField
-          name={name}
-          setName={(v) => {
-            setName(v);
-            setError("");
-          }}
-          label="ニックネーム"
-        />
+        <div className="field">
+          <label htmlFor="member-name">ニックネーム</label>
+          <div className="member-input">
+            <MemberIcon
+              member={draft}
+              index={index}
+              onChange={(icon) => setDraft({ ...draft, icon })}
+            />
+            <input
+              id="member-name"
+              data-initial
+              required
+              maxLength={limits.name}
+              value={name}
+              placeholder="ニックネーム"
+              onChange={(e) => {
+                setDraft({ ...draft, name: e.target.value });
+                setError("");
+              }}
+            />
+          </div>
+          <p className="hint">左の丸を押すと、写真やイラストを選べます。</p>
+        </div>
         {item ? (
-          <p className="hint">過去の立て替えや精算記録にも、新しい名前が表示されます。</p>
+          <p className="hint">
+            変更した名前とアイコンは、過去の立て替えや精算記録にも表示されます。
+          </p>
         ) : (
           <>
             <p className="hint">

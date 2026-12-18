@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isDay, limits, sameName } from "./forms.ts";
+import { isPortrait, pixelLength, storedPhoto, type Portrait } from "./avatars.ts";
 
 const id = z
   .string()
@@ -12,6 +13,18 @@ const name = z.string().trim().min(1).max(limits.name);
 const day = z.string().refine(isDay);
 const amount = z.number().int().min(1).max(limits.amount);
 const ratios = z.record(id, z.number().finite().min(0).max(100));
+const icon = z.union([
+  z.custom<Portrait>(isPortrait),
+  z
+    .object({
+      pixels: z
+        .string()
+        .length(pixelLength)
+        .regex(/^[A-Za-z0-9+/]+$/),
+    })
+    .strict(),
+  z.object({ photoId: z.string().uuid() }).strict(),
+]);
 
 function distinct<T extends { id: string }>(items: T[]) {
   return new Set(items.map((item) => item.id)).size === items.length;
@@ -19,7 +32,11 @@ function distinct<T extends { id: string }>(items: T[]) {
 
 const basic = z.object({
   title,
-  members: z.array(z.object({ id, name })).min(2).max(limits.members).refine(distinct),
+  members: z
+    .array(z.object({ id, name, icon: icon.optional() }))
+    .min(2)
+    .max(limits.members)
+    .refine(distinct),
   shares: ratios,
 });
 const editable = basic.extend({
@@ -68,6 +85,7 @@ export const creationInput = basic.refine((group) => {
   const ids = new Set(group.members.map((m) => m.id));
   return (
     validShares(group.shares, ids) &&
+    group.members.every((member) => !storedPhoto(member.icon)) &&
     group.members.every(
       (member, i) => !group.members.slice(0, i).some((other) => sameName(other.name, member.name)),
     )

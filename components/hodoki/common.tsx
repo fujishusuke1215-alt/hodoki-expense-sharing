@@ -9,7 +9,7 @@ import {
   type ComponentProps,
 } from "react";
 import type { Member } from "../../lib/types";
-import { limits } from "../../lib/forms";
+import { Avatar } from "./Avatar";
 
 // Use document navigation between notebooks, the sample and home. A session
 // must never reuse another group's state or prefetch an editable link.
@@ -66,6 +66,7 @@ export function Dialog({
       className={wide ? "dialog-wide" : ""}
       onCancel={(e) => {
         e.preventDefault();
+        e.stopPropagation();
         if (!busy) onClose();
       }}
     >
@@ -244,48 +245,10 @@ export function MoneyField({
   );
 }
 
-export function NameField({
-  name,
-  setName,
-  label = "表示名",
-  placeholder = "ニックネーム",
-}: {
-  name: string;
-  setName: (value: string) => void;
-  label?: string;
-  placeholder?: string;
-}) {
-  return (
-    <label className="field">
-      {label}
-      <input
-        data-initial
-        required
-        maxLength={limits.name}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        placeholder={placeholder}
-      />
-    </label>
-  );
-}
-
-export function Avatar({ member, members }: { member: Member; members: Member[] }) {
-  const portrait = ["haru", "sota", "mio"].indexOf(member.id);
-  if (portrait !== -1)
-    return <span aria-hidden="true" className={"avatar portrait friend-" + portrait} />;
-  const index = members.findIndex((m) => m.id === member.id);
-  return (
-    <span aria-hidden="true" className={`avatar color-${index % 6}`}>
-      {Array.from(member.name)[0]}
-    </span>
-  );
-}
-
 export function Person({ member, members }: { member: Member; members: Member[] }) {
   return (
     <span className="person">
-      <Avatar member={member} members={members} />
+      <Avatar member={member} index={members.findIndex((m) => m.id === member.id)} />
       <b>{member.name}</b>
     </span>
   );
@@ -325,8 +288,8 @@ export function PaymentPair({
 export function People({ members }: { members: Member[] }) {
   return (
     <span className="people">
-      {members.slice(0, 5).map((m) => (
-        <Avatar member={m} members={members} key={m.id} />
+      {members.slice(0, 5).map((m, index) => (
+        <Avatar member={m} index={index} key={m.id} />
       ))}
       <span>{members.length}人</span>
     </span>
@@ -357,7 +320,7 @@ export function Help() {
       <section>
         <h3>同じメンバーでまた出かけたら？</h3>
         <p>
-          「日程を追加」で次の集まりを登録できます。日程ごとに支出を見返せます。精算には全日程の立て替えと、これまでに返したお金を使います。
+          「日程を追加」で次の集まりを登録できます。一覧で日程を選び、「この日の立て替えを追加」を押すと支払日も入ります。精算には全日程の立て替えと、これまでに返したお金を使います。
         </p>
       </section>
     </div>

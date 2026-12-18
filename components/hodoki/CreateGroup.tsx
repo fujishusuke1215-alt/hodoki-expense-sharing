@@ -3,28 +3,47 @@ import { useRef, useState, type FormEvent } from "react";
 import { createGroup, remember } from "../../lib/groups-client";
 import { limits, sameName } from "../../lib/forms";
 import { Dialog, FormError, Actions } from "./common";
+import type { MemberDraft } from "../../lib/types";
+import MemberIcon from "./MemberIcon";
 
 export default function CreateGroup({ onClose }: { onClose: () => void }) {
   const [title, setTitle] = useState("");
-  const [names, setNames] = useState(["", ""]);
+  const [rows, setRows] = useState<MemberDraft[]>([{ name: "" }, { name: "" }]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   const list = useRef<HTMLDivElement>(null);
 
+  function focusName(index: number) {
+    requestAnimationFrame(() =>
+      list.current?.querySelectorAll<HTMLInputElement>(".member-input > input")[index]?.focus(),
+    );
+  }
+
   function addRow() {
-    const index = names.length;
-    setNames([...names, ""]);
-    requestAnimationFrame(() => list.current?.querySelectorAll("input")[index]?.focus());
+    setRows([...rows, { name: "" }]);
+    focusName(rows.length);
+  }
+
+  function update(index: number, changes: Partial<MemberDraft>) {
+    setRows(rows.map((row, i) => (i === index ? { ...row, ...changes } : row)));
+    setError("");
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (locked.current) return;
-    const people = names.map((n) => n.trim()).filter(Boolean);
+    const people = rows.map((row) => ({ ...row, name: row.name.trim() })).filter((row) => row.name);
     if (!title.trim()) return setError("グループ名を入力してください。");
+    const unfinished = rows.findIndex((row) => row.icon && !row.name.trim());
+    if (unfinished !== -1) {
+      focusName(unfinished);
+      return setError(`アイコンを選んだ${unfinished + 1}人目のニックネームを入力してください。`);
+    }
     if (people.length < 2) return setError("ニックネームを2人分以上入力してください。");
-    if (people.some((name, i) => people.slice(0, i).some((other) => sameName(name, other))))
+    if (
+      people.some(({ name }, i) => people.slice(0, i).some((other) => sameName(name, other.name)))
+    )
       return setError("同じ名前があります。メンバーを見分けられる名前にしてください。");
     locked.current = true;
     setBusy(true);
@@ -42,7 +61,7 @@ export default function CreateGroup({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title="グループを作る" busy={busy} onClose={onClose}>
       <form onSubmit={submit}>
-        <div className="form-body">
+        <div className="form-body" inert={busy}>
           <label className="field">
             グループ名
             <input
@@ -58,21 +77,24 @@ export default function CreateGroup({ onClose }: { onClose: () => void }) {
             <legend>
               メンバー <small>2〜30人</small>
             </legend>
+            <p className="hint icon-hint">
+              左の丸を押すと、写真やイラストを選べます。名前だけでも作れます。
+            </p>
             <div ref={list}>
-              {names.map((name, index) => (
+              {rows.map((row, index) => (
                 <div key={index} className="member-input">
-                  <span className={`avatar color-${index % 6}`} aria-hidden="true">
-                    {Array.from(name.trim())[0] || index + 1}
-                  </span>
+                  <MemberIcon
+                    member={row}
+                    index={index}
+                    onChange={(icon) => update(index, { icon })}
+                  />
                   <input
-                    value={name}
+                    value={row.name}
                     aria-label={`${index + 1}人目のニックネーム`}
                     maxLength={limits.name}
                     autoComplete="off"
                     placeholder="ニックネーム"
-                    onChange={(e) =>
-                      setNames(names.map((n, i) => (i === index ? e.target.value : n)))
-                    }
+                    onChange={(e) => update(index, { name: e.target.value })}
                     onPaste={(e) => {
                       const entries = e.clipboardData
                         .getData("text")
@@ -81,10 +103,16 @@ export default function CreateGroup({ onClose }: { onClose: () => void }) {
                         .filter(Boolean);
                       if (entries.length < 2) return;
                       e.preventDefault();
+                      const rest = rows.slice(index + 1);
+                      const pasted = entries.map((name, i) => {
+                        const slot =
+                          i === 0 ? row : !rest[0]?.name.trim() ? rest.shift() : undefined;
+                        return { ...slot, name };
+                      });
                       const next = [
-                        ...names.slice(0, index),
-                        ...entries,
-                        ...names.slice(index + 1).filter((n) => n.trim()),
+                        ...rows.slice(0, index),
+                        ...pasted,
+                        ...rest.filter((r) => r.name.trim() || r.icon),
                       ];
                       if (
                         next.length > limits.members ||
@@ -93,16 +121,19 @@ export default function CreateGroup({ onClose }: { onClose: () => void }) {
                         setError("名前は1人40文字以内、合計30人までです。");
                         return;
                       }
-                      setNames(next);
+                      setRows(next);
                       setError("");
                     }}
                   />
-                  {names.length > 2 && (
+                  {rows.length > 2 && (
                     <button
                       type="button"
                       className="icon-btn"
                       aria-label={`${index + 1}人目の欄を外す`}
-                      onClick={() => setNames(names.filter((_, i) => i !== index))}
+                      onClick={() => {
+                        setRows(rows.filter((_, i) => i !== index));
+                        setError("");
+                      }}
                     >
                       <X />
                     </button>
@@ -110,7 +141,7 @@ export default function CreateGroup({ onClose }: { onClose: () => void }) {
                 </div>
               ))}
             </div>
-            {names.length < limits.members && (
+            {rows.length < limits.members && (
               <button type="button" onClick={addRow} className="link-btn">
                 <Plus />
                 メンバーを追加

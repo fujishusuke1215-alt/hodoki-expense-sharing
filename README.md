@@ -21,8 +21,10 @@
 
 ## 仲間と使う
 
-- **入力**　グループ名と2〜30人のニックネームを登録します。各支払いは均等割り、参加者だけの割り勘、割合指定から選べます。途中から参加した人に過去の支払いを負担させずに追加できます。
-- **確認**　日程別に支出を絞り込み、明細名や立て替えた人で検索できます。精算額は全日程が対象です。
+- **グループ作成**　グループ名と2〜30人のニックネームを入力します。名前の左の丸を押すと、端末の画像や12種類のイラストを選べます。未設定なら頭文字が表示されます。
+- **アイコン**　「端末から画像を選ぶ」で写真を選び、位置や大きさを調整して「この画像を使う」を押します。作成後も「メンバー」の鉛筆ボタンから変更でき、「頭文字を使う」で画像を外せます。JPEG・PNG・WebP、10MBまで。共有リンクを知る人全員が画像を見られます。
+- **立て替え**　一覧で日程を選び、「日程を追加」の隣にある「この日の立て替えを追加」を押すと、日程と支払日が入力されます。日程を指定しない場合は「立て替えを追加」から記録できます。
+- **割り勘と確認**　全員で均等に割るほか、参加者や割合を支払いごとに決められます。日程や立て替えた人で絞り込んでも、精算額は全日程を通して計算します。
 - **共有**　「共有」で編集リンクを渡せます。返す相手と金額だけを知らせたい場合は「精算メモをコピー」を使います。メモに編集リンクは入りません。
 - **精算**　現金や送金アプリなどで実際に返した後、金額を記録します。Hodoki に送金機能はありません。
 
@@ -37,11 +39,11 @@
 | 旅行の途中で合流した人に、朝の電車代まで割り振られる | 追加時に過去の分け方を固定できます。個別に参加者を決めた支払いも維持します。[変更処理](lib/group-changes.ts) · [操作テスト](tests/e2e/sharing.spec.ts) |
 | 別の端末から同時に保存すると、先に入力した人の明細が消える | バージョンの確認と更新を1つのSQLで実行。競合時は下書きと警告を表示します。[保存API](app/api/groups/%5Bid%5D/route.ts) · [並行保存テスト](tests/e2e/api.spec.ts) |
 
-React 19・TypeScript・Vinext（Next.js App Router 互換）で画面とAPIを構成し、Cloudflare Workers と D1、Drizzle ORM を使用しています。計算は画面やDBに依存しない関数にまとめました。[構成図、API、保存の仕組み](docs/design.md)
+React 19・TypeScript・Vinext（Next.js App Router 互換）で画面とAPIを構成し、Cloudflare Workers 上で動かしています。台帳には D1 と Drizzle ORM を使い、画像は端末内で切り抜いた小さなアイコンだけを R2 に保存します。計算は画面やDBに依存しない関数にまとめました。[構成図、API、保存の仕組み](docs/design.md)
 
 ## ローカルで動かす
 
-Node.js 24 と pnpm 11.25.0 を使用します。共有機能もローカルの D1 で動きます。Cloudflare アカウントや接続キーは不要です。
+Node.js 24 と pnpm 11.25.0 を使用します。共有機能もローカルの D1 と R2 で動きます。Cloudflare アカウントや接続キーは不要です。
 
 ```sh
 git clone https://github.com/fujishusuke1215-alt/hodoki-expense-sharing.git
@@ -70,6 +72,6 @@ pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
-Playwright はローカルの Worker をポート `8798` で起動し、テスト用D1（`.wrangler/e2e`）を使います。コードを変更したら E2E の前に再度ビルドしてください。Windows でインストール済みの Microsoft Edge を使う場合は、Chromium のインストールを省き、PowerShell で `$env:PLAYWRIGHT_CHANNEL = "msedge"` を設定してから実行できます。
+Playwright はローカルの Worker をポート `8798` で起動し、テスト用の D1 と R2（`.wrangler/e2e`）を使います。コードを変更したら E2E の前に再度ビルドしてください。Windows でインストール済みの Microsoft Edge を使う場合は、Chromium のインストールを省き、PowerShell で `$env:PLAYWRIGHT_CHANNEL = "msedge"` を設定してから実行できます。
 
 [テストの観点と対象外の範囲](docs/requirements.md#検証範囲) · [MIT License](LICENSE)

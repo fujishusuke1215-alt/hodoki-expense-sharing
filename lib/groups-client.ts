@@ -1,4 +1,4 @@
-import type { ExpenseGroup, Member } from "./types";
+import type { ExpenseGroup, MemberDraft } from "./types";
 import { equalShares } from "./splits.ts";
 
 const storageKey = "hodoki.recent";
@@ -90,8 +90,8 @@ async function call(
 const endpoint = (id: string) => "/api/groups/" + encodeURIComponent(id);
 export const loadGroup = (id: string) => call(endpoint(id), "GET");
 
-export function createGroup(title: string, names: string[]) {
-  const members: Member[] = names.map((name) => ({ id: crypto.randomUUID(), name }));
+export function createGroup(title: string, drafts: MemberDraft[]) {
+  const members = drafts.map((draft) => ({ ...draft, id: crypto.randomUUID() }));
   return call("/api/groups", "POST", {
     title,
     members,

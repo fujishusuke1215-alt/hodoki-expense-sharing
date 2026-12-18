@@ -1,10 +1,10 @@
 import { equalShares } from "./splits.ts";
-import type { ExpenseGroup } from "./types";
+import type { ExpenseGroup, Member } from "./types";
 
-const members = [
-  { id: "haru", name: "はる" },
-  { id: "sota", name: "そうた" },
-  { id: "mio", name: "みお" },
+const members: Member[] = [
+  { id: "haru", name: "はる", icon: "bob" },
+  { id: "sota", name: "そうた", icon: "waves" },
+  { id: "mio", name: "みお", icon: "ponytail" },
 ];
 const ids = members.map((m) => m.id);
 const date = "2026-06-13";

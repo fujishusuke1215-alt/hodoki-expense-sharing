@@ -332,14 +332,20 @@ ul {
   font-weight: bold;
   line-height: 1.25;
 }
-.portrait {
+.friends {
   background: url("/friends.webp") 0% center / 300% 100% no-repeat;
 }
-.friend-1 {
-  background-position-x: 50%;
+.more-friends {
+  background: url("/more-friends.webp") 0% center / 300% 300% no-repeat;
 }
-.friend-2 {
-  background-position-x: 100%;
+.photo {
+  position: relative;
+}
+.photo-image {
+  position: absolute;
+  inset: 0;
+  background: center/cover no-repeat;
+  border-radius: inherit;
 }
 .color-0 {
   background: #ffe3d6;
@@ -382,7 +388,7 @@ ul {
   height: 1.85rem;
   font-size: 0.875rem;
 }
-.people span:last-child {
+.people > span:last-child {
   margin-left: 0.95rem;
   white-space: nowrap;
 }
@@ -430,7 +436,6 @@ dialog[open] {
 }
 @keyframes arrive {
   from {
-    opacity: 0.45;
     transform: translateY(6px);
   }
 }
@@ -496,7 +501,7 @@ legend small {
 .field .select {
   font-weight: 450;
 }
-input:not([type="checkbox"], [type="radio"]),
+input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
 textarea,
 select {
   appearance: none;
@@ -568,11 +573,115 @@ input[type="checkbox"] {
   gap: 0.65rem;
   margin-top: 0.53rem;
 }
-.member-input:first-child {
+.member-input:first-child,
+.field .member-input {
   margin-top: 0;
 }
 .member-input .icon-btn {
   margin-left: -0.45rem;
+}
+.icon-hint {
+  margin: -0.1rem 0 0.65rem;
+}
+.icon-trigger,
+.face-grid button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.icon-trigger {
+  flex: 0 0 46px;
+  min-height: 46px;
+}
+.icon-trigger .avatar {
+  width: 42px;
+  height: 42px;
+}
+.icon-trigger > svg,
+.face-grid svg {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+  stroke-width: 2.6;
+  background: var(--pine);
+  color: white;
+  border: 2px solid white;
+  border-radius: 50%;
+}
+.icon-picker .btn {
+  width: 100%;
+}
+.icon-picker .hint {
+  margin-top: 0.55rem;
+}
+.icon-picker h3 {
+  font-size: 0.95rem;
+  margin-bottom: 0.8rem;
+}
+.face-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  justify-items: center;
+  gap: 0.9rem 0.7rem;
+}
+.face-grid button {
+  width: min(4.2rem, 100%);
+  aspect-ratio: 1;
+}
+.face-grid .avatar {
+  width: 100%;
+  height: 100%;
+}
+.icon-trigger:hover,
+.face-grid button:hover {
+  box-shadow: 0 0 0 3px var(--rim);
+}
+.face-grid button[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px white,
+    0 0 0 5px var(--pine);
+}
+.face-grid svg {
+  width: 23px;
+  height: 23px;
+}
+.icon-picker .initials {
+  background: var(--mist);
+  color: var(--deep);
+  padding: 0.45rem;
+}
+.crop-body {
+  gap: 0.65rem;
+}
+.crop-preview {
+  display: block;
+  align-self: center;
+  width: min(226px, 100%, 36dvh);
+  height: auto;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--rim);
+  touch-action: none;
+  cursor: grab;
+}
+.crop-preview:active {
+  cursor: grabbing;
+}
+.crop-body label {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-weight: bold;
+  font-size: 0.94rem;
+}
+.crop-body input[type="range"] {
+  flex: 1;
+  min-height: 38px;
+  margin: 0;
+  accent-color: var(--pine);
 }
 @media (max-width: 740px) {
   .wrap {

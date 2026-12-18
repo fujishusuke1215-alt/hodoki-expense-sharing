@@ -1,7 +1,12 @@
+import type { IconChoice } from "./avatars";
+
 export type Member = {
   id: string;
   name: string;
+  icon?: IconChoice;
 };
+
+export type MemberDraft = Omit<Member, "id">;
 
 export type Activity = {
   id: string;

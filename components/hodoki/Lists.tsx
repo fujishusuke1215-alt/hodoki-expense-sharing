@@ -202,13 +202,24 @@ export function Expenses({ group, open, filter, setFilter, add }: ExpensesProps)
             )}
           </div>
         )}
-        <button type="button" className="link-btn" onClick={() => open({ kind: "activity" })}>
-          <CalendarPlus />
-          日程を追加
-        </button>
+        <div className="list-actions" role="group" aria-label="日程と立て替えの追加">
+          <button type="button" className="link-btn" onClick={() => open({ kind: "activity" })}>
+            <CalendarPlus />
+            日程を追加
+          </button>
+          <button className="btn primary small" type="button" onClick={add}>
+            <Plus />
+            {activity ? "この日の立て替えを追加" : "立て替えを追加"}
+          </button>
+        </div>
       </div>
       {(filter !== "all" || search) && (
         <div className="filter-status" role="status">
+          {activity && (
+            <span className="current-outing">
+              {dayLabel(activity.date)}　{activity.title}
+            </span>
+          )}
           <strong>
             表示中の{expenses.length}件　{formatYen(expenses.reduce((sum, e) => sum + e.amount, 0))}
           </strong>
@@ -243,21 +254,17 @@ export function Expenses({ group, open, filter, setFilter, add }: ExpensesProps)
           <h3>
             {search
               ? "該当する立て替えがありません"
-              : filter !== "all"
-                ? "この日程に立て替えはありません"
-                : "最初の立て替えを記録しましょう"}
+              : filter === "none"
+                ? "日程を指定していない立て替えはありません"
+                : activity
+                  ? "この日程に立て替えはありません"
+                  : "最初の立て替えを記録しましょう"}
           </h3>
           <p>
             {search
               ? "検索する言葉を変えてみてください。"
               : "食事代や交通費など、誰かがまとめて払った金額を入力します。"}
           </p>
-          {!search && (
-            <button className="btn outline" type="button" onClick={add}>
-              <Plus />
-              立て替えを追加
-            </button>
-          )}
         </div>
       )}
     </>

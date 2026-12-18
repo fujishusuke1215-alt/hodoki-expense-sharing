@@ -13,7 +13,7 @@ function editorTitle(editor: Editor) {
     case "defaults":
       return "グループの分け方";
     case "member":
-      return editor.item ? "表示名を変更" : "メンバーを追加";
+      return editor.item ? "メンバーを編集" : "メンバーを追加";
     case "activity":
       return editor.item ? "日程を編集" : "日程を追加";
     case "title":

@@ -20,6 +20,7 @@ import type { ExpenseGroup } from "../lib/types";
 import { Conflict, loadGroup, remember, saveGroup, Uncertain } from "../lib/groups-client";
 import { FormError, Header, People, homePath } from "../components/hodoki/common";
 import { Expenses, PeopleList, Repayments } from "../components/hodoki/Lists";
+import { IconGroup } from "../components/hodoki/Avatar";
 import { Settlement } from "../components/hodoki/Settlement";
 import EditorDialog from "../components/hodoki/EditorDialog";
 import type { Editor } from "../components/hodoki/editor";
@@ -75,7 +76,11 @@ export default function GroupExperience({ id, sample }: Source) {
         </main>
       </>
     );
-  return <Book initial={initial} demo={!!sample} />;
+  return (
+    <IconGroup value={initial.id}>
+      <Book initial={initial} demo={!!sample} />
+    </IconGroup>
+  );
 }
 
 function Book({ initial, demo }: { initial: ExpenseGroup; demo: boolean }) {
