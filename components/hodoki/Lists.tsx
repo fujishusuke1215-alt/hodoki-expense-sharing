@@ -3,6 +3,7 @@ import {
   ChevronDown,
   CircleHelp,
   Edit3,
+  FileInput,
   HandCoins,
   Plus,
   ReceiptText,
@@ -106,9 +107,10 @@ function ExpenseRow({
   activity,
 }: { item: Expense; activity?: Activity } & ListProps) {
   const payer = group.members.find((m) => m.id === item.payerId)!;
+  const [expanded, setExpanded] = useState(false);
   return (
     <li className="entry">
-      <details>
+      <details onToggle={(e) => setExpanded(e.currentTarget.open)}>
         <summary>
           <div className="entry-info">
             <h3>{item.title}</h3>
@@ -125,7 +127,7 @@ function ExpenseRow({
           <ChevronDown aria-hidden="true" />
           <span className="sr-only">内訳と編集</span>
         </summary>
-        <SplitDetail group={group} item={item} open={open} />
+        {expanded && <SplitDetail group={group} item={item} open={open} />}
       </details>
     </li>
   );
@@ -135,9 +137,10 @@ interface ExpensesProps extends ListProps {
   filter: string;
   setFilter: (id: string) => void;
   add: () => void;
+  allowImport: boolean;
 }
 
-export function Expenses({ group, open, filter, setFilter, add }: ExpensesProps) {
+export function Expenses({ group, open, filter, setFilter, add, allowImport }: ExpensesProps) {
   const [text, setText] = useState("");
   const search = text.trim().normalize("NFKC").toLowerCase();
   const activity = group.activities.find((a) => a.id === filter);
@@ -203,6 +206,12 @@ export function Expenses({ group, open, filter, setFilter, add }: ExpensesProps)
           </div>
         )}
         <div className="list-actions" role="group" aria-label="日程と立て替えの追加">
+          {allowImport && (
+            <button type="button" className="link-btn" onClick={() => open({ kind: "import" })}>
+              <FileInput />
+              CSV取込
+            </button>
+          )}
           <button type="button" className="link-btn" onClick={() => open({ kind: "activity" })}>
             <CalendarPlus />
             日程を追加

@@ -61,7 +61,13 @@ export function removeMember(group: ExpenseGroup, id: string): ExpenseGroup {
     members,
     shares: remaining(group.shares),
     expenses: group.expenses.map((row) =>
-      row.shares ? { ...row, shares: remaining(row.shares) } : row,
+      row.shares
+        ? {
+            ...row,
+            shares: remaining(row.shares),
+            remainderTo: row.shares[id] ? undefined : row.remainderTo,
+          }
+        : row,
     ),
   };
 }

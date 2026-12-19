@@ -2,10 +2,13 @@ import type { ExpenseGroup } from "../../lib/types";
 import { Actions, Dialog, FormError } from "./common";
 import type { Editor, SaveForm } from "./editor";
 import { ExpenseForm, RepaymentForm } from "./RecordForms";
+import { CsvImportForm } from "./CsvImport";
 import { DefaultsForm, DeleteForm, LabelForm, MemberForm, ShareForm } from "./SettingsForms";
 
 function editorTitle(editor: Editor) {
   switch (editor.kind) {
+    case "import":
+      return "CSVから日程を追加";
     case "expense":
       return editor.item ? "立て替えを編集" : "立て替えを追加";
     case "repayment":
@@ -38,6 +41,8 @@ function Contents({
   ...props
 }: { editor: Editor; onReset: () => void } & SaveForm) {
   switch (editor.kind) {
+    case "import":
+      return <CsvImportForm {...props} />;
     case "expense":
       return <ExpenseForm {...props} {...editor} />;
     case "repayment":
@@ -83,7 +88,7 @@ export default function EditorDialog({ editor, conflict, error, ...props }: Edit
   return (
     <Dialog
       title={editorTitle(editor)}
-      wide={editor.kind === "expense" || editor.kind === "defaults"}
+      wide={editor.kind === "expense" || editor.kind === "defaults" || editor.kind === "import"}
       onClose={props.onClose}
       busy={props.busy}
     >

@@ -316,6 +316,7 @@
 .list-actions {
   margin-left: auto;
   gap: 1.1rem;
+  flex-wrap: wrap;
 }
 .list-actions .btn {
   min-height: 44px;
@@ -357,6 +358,15 @@
 }
 .outing-filter .select {
   max-width: 21rem;
+  flex: 1;
+}
+.outing-filter .row-actions {
+  flex: none;
+}
+@media (min-width: 1061px) {
+  .list-tools:has(.outing-filter):has(.list-actions > :nth-child(3)) .search-field {
+    width: clamp(208px, 20vw, 255px);
+  }
 }
 .filter-status {
   gap: 0.4rem;
@@ -615,9 +625,6 @@
   }
   .outing-filter {
     max-width: 100%;
-  }
-  .outing-filter .select {
-    flex: 1;
   }
 }
 @media (max-width: 930px) {

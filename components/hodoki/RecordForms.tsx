@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Info } from "lucide-react";
 import { limits, parseYen, today } from "../../lib/forms";
 import { updateRow } from "../../lib/group-changes";
-import { calculateLedger, formatYen } from "../../lib/splits";
+import { calculateLedger, formatYen, keptRemainder } from "../../lib/splits";
 import type { Expense, Repayment, ExpenseGroup } from "../../lib/types";
 import { Actions, DayField, FormError, MoneyField, Select } from "./common";
 import type { Editor, SaveForm } from "./editor";
@@ -53,6 +53,7 @@ export function ExpenseForm({
   const [error, setError] = useState("");
   const split = useSplit(group, item?.shares ?? null);
   const yen = parseYen(amount);
+  const remainderTo = keptRemainder(item, yen ?? 0, split.shares);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -69,6 +70,7 @@ export function ExpenseForm({
       date,
       eventId: eventId || null,
       shares: split.shares,
+      remainderTo,
     };
     onSave(
       { ...group, expenses: updateRow(group.expenses, expense) },
@@ -110,7 +112,10 @@ export function ExpenseForm({
             </label>
           )}
         </div>
-        <SplitFields split={split} amount={yen ?? 0} />
+        <SplitFields split={split} amount={yen ?? 0} remainderTo={remainderTo} />
+        {item?.remainderTo && !remainderTo && (
+          <p className="hint">金額や負担する人を変えると、この明細の端数を計算し直します。</p>
+        )}
         <FormError message={error} />
       </div>
       <Actions busy={busy} onClose={onClose} disabled={!!split.problem}>

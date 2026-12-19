@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import { parsePercent } from "../../lib/forms";
 import {
-  amountByPercent,
+  expenseAllocations,
   equalShares,
   evenlyAmongAll,
   formatPercent,
@@ -71,9 +71,11 @@ export function useSplit(group: ExpenseGroup, initial: Shares | null, defaults =
 export function SplitFields({
   split,
   amount = 0,
+  remainderTo,
 }: {
   split: ReturnType<typeof useSplit>;
   amount?: number;
+  remainderTo?: string[];
 }) {
   const {
     group,
@@ -91,7 +93,8 @@ export function SplitFields({
   } = split;
   const { members } = group;
   const display = shares ?? group.shares;
-  const allocations = amount && !problem ? amountByPercent(amount, display, members) : null;
+  const allocations =
+    amount && !problem ? expenseAllocations({ amount, shares, remainderTo }, group) : null;
   const options: { mode: Mode; label: string }[] = defaults
     ? [
         { mode: "even", label: "全員で均等" },

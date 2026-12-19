@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isDay, limits, sameName } from "./forms.ts";
+import { isEven } from "./splits.ts";
 import { isPortrait, pixelLength, storedPhoto, type Portrait } from "./avatars.ts";
 
 const id = z
@@ -53,6 +54,11 @@ const editable = basic.extend({
         payerId: id,
         date: day,
         shares: ratios.nullable(),
+        remainderTo: z
+          .array(id)
+          .min(1)
+          .max(limits.members - 1)
+          .optional(),
         eventId: id.nullish(),
       }),
     )
@@ -81,7 +87,7 @@ function validShares(shares: Record<string, number>, ids: Set<string>) {
   return Math.abs(sum - 100) < 1e-9;
 }
 
-export const creationInput = basic.refine((group) => {
+function validNewGroup(group: z.infer<typeof basic>) {
   const ids = new Set(group.members.map((m) => m.id));
   return (
     validShares(group.shares, ids) &&
@@ -90,7 +96,24 @@ export const creationInput = basic.refine((group) => {
       (member, i) => !group.members.slice(0, i).some((other) => sameName(other.name, member.name)),
     )
   );
-});
+}
+
+export const creationInput = basic.refine(validNewGroup);
+
+function validRemainder({
+  amount,
+  shares,
+  remainderTo,
+}: z.infer<typeof editable>["expenses"][number]) {
+  if (!remainderTo) return true;
+  if (!shares || !isEven(shares)) return false;
+  const count = Object.values(shares).filter((n) => n > 0).length;
+  return (
+    remainderTo.length === amount % count &&
+    new Set(remainderTo).size === remainderTo.length &&
+    remainderTo.every((id) => shares[id] > 0)
+  );
+}
 
 export const groupInput = editable.refine((group) => {
   const people = new Set(group.members.map((m) => m.id));
@@ -100,6 +123,7 @@ export const groupInput = editable.refine((group) => {
     group.expenses.every(
       (e) =>
         people.has(e.payerId) &&
+        validRemainder(e) &&
         (e.shares === null || validShares(e.shares, people)) &&
         (e.eventId == null || outings.has(e.eventId)),
     ) &&
@@ -110,4 +134,21 @@ export const groupInput = editable.refine((group) => {
 export const changeInput = z.object({
   version: z.number().int().positive().safe(),
   group: groupInput,
+});
+
+// Import creates exactly one outing. Never accept external photo references
+// or a partial ledger under the ordinary empty-group creation contract.
+export const importInput = z.object({
+  id: z.string().uuid(),
+  group: groupInput.refine(
+    (group) =>
+      validNewGroup(group) &&
+      group.members.every((m) => !m.icon) &&
+      group.activities.length === 1 &&
+      group.expenses.length > 0 &&
+      group.repayments.length === 0 &&
+      group.expenses.every(
+        (e) => e.eventId === group.activities[0].id && e.shares && isEven(e.shares),
+      ),
+  ),
 });

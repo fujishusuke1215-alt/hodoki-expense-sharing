@@ -76,10 +76,26 @@ export function amountByPercent(amount: number, shares: Shares, members: Member[
 }
 
 export function expenseAllocations(
-  expense: Expense,
+  expense: Pick<Expense, "amount" | "shares" | "remainderTo">,
   group: Pick<ExpenseGroup, "members" | "shares">,
 ) {
+  if (expense.remainderTo && expense.shares) {
+    const shares = expense.shares;
+    const extra = new Set(expense.remainderTo);
+    const count = Object.values(shares).filter((n) => n > 0).length;
+    const base = Math.floor(expense.amount / count);
+    return Object.fromEntries(
+      group.members.map(({ id }) => [id, shares[id] ? base + Number(extra.has(id)) : 0]),
+    );
+  }
   return amountByPercent(expense.amount, expense.shares ?? group.shares, group.members);
+}
+
+// Changing the label, date, payer or icon must not move a rounding yen.
+export function keptRemainder(item: Expense | undefined, amount: number, shares: Shares | null) {
+  if (!item?.remainderTo || item.amount !== amount || !shares || !item.shares) return;
+  const prior = item.shares;
+  if (Object.keys(shares).every((id) => shares[id] === prior[id])) return item.remainderTo;
 }
 
 type LedgerInput = Pick<ExpenseGroup, "members" | "shares" | "expenses"> &

@@ -8,6 +8,7 @@ export type Editor =
       suggestion?: Pick<Repayment, "amount" | "fromId" | "toId">;
     }
   | { kind: "defaults" }
+  | { kind: "import" }
   | { kind: "member"; item?: Member }
   | { kind: "activity"; item?: Activity }
   | { kind: "title" }

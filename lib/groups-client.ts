@@ -90,6 +90,21 @@ async function call(
 const endpoint = (id: string) => "/api/groups/" + encodeURIComponent(id);
 export const loadGroup = (id: string) => call(endpoint(id), "GET");
 
+export function createImportedGroup({
+  id,
+  title,
+  members,
+  shares,
+  activities,
+  expenses,
+  repayments,
+}: ExpenseGroup) {
+  return call("/api/groups/import", "POST", {
+    id,
+    group: { title, members, shares, activities, expenses, repayments },
+  });
+}
+
 export function createGroup(title: string, drafts: MemberDraft[]) {
   const members = drafts.map((draft) => ({ ...draft, id: crypto.randomUUID() }));
   return call("/api/groups", "POST", {

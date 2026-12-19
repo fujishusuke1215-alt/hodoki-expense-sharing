@@ -146,6 +146,10 @@ function Book({ initial, demo }: { initial: ExpenseGroup; demo: boolean }) {
       const saved = demo ? { ...next, version: group.version + 1 } : await saveGroup(next);
       accept(saved);
       if (editor?.kind === "activity" && !editor.item) setFilter(saved.activities.at(-1)!.id);
+      if (editor?.kind === "import") {
+        setFilter(saved.activities.at(-1)!.id);
+        setSearchKey((k) => k + 1);
+      }
       if (editor?.kind === "expense") {
         const id = editor.item?.id ?? saved.expenses.at(-1)!.id;
         const outing = saved.expenses.find((e) => e.id === id)?.eventId;
@@ -276,6 +280,7 @@ function Book({ initial, demo }: { initial: ExpenseGroup; demo: boolean }) {
                 filter={filter}
                 setFilter={setFilter}
                 add={add}
+                allowImport={!demo}
               />
             )}
             {tab === "members" && <PeopleList group={group} ledger={ledger} open={open} />}

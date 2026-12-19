@@ -1,16 +1,18 @@
-import { Link2, Plus, X } from "lucide-react";
+import { FileInput, Link2, Plus, X } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { createGroup, remember } from "../../lib/groups-client";
 import { limits, sameName } from "../../lib/forms";
 import { Dialog, FormError, Actions } from "./common";
 import type { MemberDraft } from "../../lib/types";
 import MemberIcon from "./MemberIcon";
+import { ImportDialog } from "./CsvImport";
 
 export default function CreateGroup({ onClose }: { onClose: () => void }) {
   const [title, setTitle] = useState("");
   const [rows, setRows] = useState<MemberDraft[]>([{ name: "" }, { name: "" }]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [importing, setImporting] = useState(false);
   const locked = useRef(false);
   const list = useRef<HTMLDivElement>(null);
 
@@ -62,6 +64,14 @@ export default function CreateGroup({ onClose }: { onClose: () => void }) {
     <Dialog title="グループを作る" busy={busy} onClose={onClose}>
       <form onSubmit={submit}>
         <div className="form-body" inert={busy}>
+          <button
+            type="button"
+            className="link-btn import-switch"
+            onClick={() => setImporting(true)}
+          >
+            <FileInput />
+            WalicaのCSVから作る
+          </button>
           <label className="field">
             グループ名
             <input
@@ -161,6 +171,7 @@ export default function CreateGroup({ onClose }: { onClose: () => void }) {
           グループを作成
         </Actions>
       </form>
+      {importing && <ImportDialog initialTitle={title} onClose={() => setImporting(false)} />}
     </Dialog>
   );
 }

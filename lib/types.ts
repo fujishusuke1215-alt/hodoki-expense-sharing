@@ -22,6 +22,8 @@ export type Expense = {
   date: string;
   /** null uses the group's default percentages; a map overrides them for this expense. */
   shares: Record<string, number> | null;
+  /** For an imported equal split, the participants assigned one extra yen. */
+  remainderTo?: string[];
   /** Optional outing/activity this expense belongs to. */
   eventId?: string | null;
 };

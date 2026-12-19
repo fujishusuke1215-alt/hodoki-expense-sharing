@@ -3,6 +3,7 @@
 import {
   ArrowRight,
   CircleHelp,
+  FileInput,
   Coffee,
   History,
   MapPin,
@@ -18,6 +19,7 @@ import {
 import { useState } from "react";
 import { Header, Dialog, Person, Help, CopyButton } from "../components/hodoki/common";
 import CreateGroup from "../components/hodoki/CreateGroup";
+import { ImportDialog } from "../components/hodoki/CsvImport";
 import { forget, recentGroups } from "../lib/groups-client";
 import { calculateLedger, formatYen } from "../lib/splits";
 import { exampleTrip } from "../lib/sample";
@@ -169,11 +171,13 @@ function HistoryList() {
   );
 }
 
-export default function Home({ creating }: { creating: boolean }) {
-  const [modal, setModal] = useState<"history" | "create" | null>(creating ? "create" : null);
+export default function Home({ creating, importing }: { creating: boolean; importing: boolean }) {
+  const [modal, setModal] = useState<"history" | "create" | "import" | null>(
+    importing ? "import" : creating ? "create" : null,
+  );
   const close = () => {
     setModal(null);
-    if (creating) window.history.replaceState(window.history.state, "", "/");
+    if (creating || importing) window.history.replaceState(window.history.state, "", "/");
   };
   return (
     <>
@@ -214,6 +218,14 @@ export default function Home({ creating }: { creating: boolean }) {
               </a>
             </div>
             <p className="hint">登録不要。リンクを共有して一緒に編集できます。</p>
+            <button
+              className="link-btn import-link"
+              type="button"
+              onClick={() => setModal("import")}
+            >
+              <FileInput />
+              WalicaのCSVを取り込む
+            </button>
           </div>
           <picture className="art">
             <img
@@ -245,6 +257,7 @@ export default function Home({ creating }: { creating: boolean }) {
         </CopyButton>
       </footer>
       {modal === "create" && <CreateGroup onClose={close} />}
+      {modal === "import" && <ImportDialog onClose={close} />}
       {modal === "history" && (
         <Dialog title="最近のグループ" onClose={close}>
           <HistoryList />
