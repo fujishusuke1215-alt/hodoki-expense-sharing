@@ -11,6 +11,11 @@ const dialog = (page: Page) => page.getByRole("dialog", { name: "CSV出力" });
 const allZip = /5種類のCSVをまとめて/;
 const lineCount = (data: Uint8Array) => Buffer.from(data).toString().split("\r\n").length - 2;
 
+async function openExport(page: Page) {
+  await button(page, "その他").click();
+  await button(page, "CSV出力").click();
+}
+
 async function shared(request: APIRequestContext, empty = false): Promise<ExpenseGroup> {
   const g = exampleTrip();
   const create = await request.post("/api/groups", {
@@ -73,7 +78,7 @@ test("共有グループの立て替え、返済、収支、精算案を同じ�
   await page.goto("/g/" + group.id);
   await button(page, "精算履歴 36").click();
   await expect(page.locator(".repay-row")).toHaveCount(30);
-  await button(page, "CSV出力").click();
+  await openExport(page);
   await expect(dialog(page)).toContainText("第2版");
   await expect(dialog(page)).toContainText("36行");
   const { name, contents } = await download(page, allZip);
@@ -107,7 +112,7 @@ test("一覧の検索と日程を区別し、選択回と日程なしに絞っ�
   await page.getByLabel("表示する日程").selectOption("other");
   await page.getByLabel("立て替えを検索").fill("該当なし");
   await expect(page.locator(".entry")).toHaveCount(0);
-  await button(page, "CSV出力").click();
+  await openExport(page);
   const selector = dialog(page).getByLabel("出力する日程");
   await expect(selector).toHaveValue("other");
   await expect(dialog(page)).toContainText("￥501");
@@ -147,7 +152,7 @@ test("取込直後もWalicaの元の支払日、負担者と端数を取得で�
   await page.getByLabel("グループ名").fill("初夏の旅");
   await button(page, "取り込んで作成").click();
   await expect(page.locator(".entry")).toHaveCount(2);
-  await button(page, "CSV出力").click();
+  await openExport(page);
   const zipped = unzipSync((await download(page, allZip)).contents);
   const detail = Buffer.from(zipped["01_立て替え明細.csv"]).toString();
   expect(detail).toContain(
@@ -168,7 +173,7 @@ test("他のメンバーが先に編集したら古い画面での出力を止�
   const group = await shared(request);
   await page.goto("/g/" + group.id);
   await button(page, "メンバー 3").click();
-  await button(page, "CSV出力").click();
+  await openExport(page);
   const downloads: string[] = [];
   page.on("download", (d) => downloads.push(d.suggestedFilename()));
   const response = await request.put("/api/groups/" + group.id, {
@@ -180,7 +185,7 @@ test("他のメンバーが先に編集したら古い画面での出力を止�
   expect(downloads).toHaveLength(0);
   await button(page, "最新の内容を表示").click();
   await expect(page.getByRole("heading", { name: "変更後の旅行" })).toBeVisible();
-  await button(page, "CSV出力").click();
+  await openExport(page);
   const result = await download(page, /メンバー別収支のCSV/);
   expect(result.name).toContain("変更後の旅行_全日程_メンバー別収支_v3_");
   expect(result.contents.toString()).toContain("変更後の旅行");
@@ -190,7 +195,7 @@ test("他のメンバーが先に編集したら古い画面での出力を止�
 test("通信できなければ古い台帳で代用せず、復旧後に1度だけ保存する", async ({ page, request }) => {
   const group = await shared(request);
   await page.goto("/g/" + group.id);
-  await button(page, "CSV出力").click();
+  await openExport(page);
   const endpoint = "**/api/groups/" + group.id;
   const downloads: string[] = [];
   page.on("download", (d) => downloads.push(d.suggestedFilename()));
@@ -209,7 +214,7 @@ test("空グループではダウンロードせず、サンプルの変更は�
 }) => {
   const group = await shared(request, true);
   await page.goto("/g/" + group.id);
-  await button(page, "CSV出力").click();
+  await openExport(page);
   await expect(dialog(page)).toContainText("まだ立て替えや精算の記録がありません");
   await expect(button(page, /まとめて保存/)).toHaveCount(0);
   const calls: string[] = [];
@@ -221,7 +226,7 @@ test("空グループではダウンロードせず、サンプルの変更は�
   await page.getByLabel("金額（円）").fill("1000");
   await page.getByLabel("メモ（任意）").fill("手渡し");
   await button(page, "精算記録を保存").click();
-  await button(page, "CSV出力").click();
+  await openExport(page);
   const { name, contents } = await download(page, /精算履歴のCSV/);
   expect(name).toContain("サンプル");
   expect(contents.toString()).toContain('"みお","はる",1000,"手渡し"');
@@ -235,13 +240,21 @@ test("空グループではダウンロードせず、サンプルの変更は�
 test("CSV出力を狭い画面とキーボードで操作できる", async ({ page, request }, info) => {
   const group = await shared(request);
   await page.goto("/g/" + group.id);
-  const open = button(page, "CSV出力");
+  const open = button(page, "その他");
+  await expect(button(page, "CSV取込")).toHaveCount(0);
+  await expect(button(page, "CSV出力")).toHaveCount(0);
   await open.focus();
+  await page.keyboard.press("Enter");
+  await expect(open).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Tab");
+  await expect(button(page, "CSV取込")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(button(page, "CSV出力")).toBeFocused();
   await page.keyboard.press("Enter");
   const layout = async () => {
     const overflow = await page
       .locator(
-        "main,dialog,.records-header,.tab-buttons,.csv-tools,.export-sheet,.export-files,.export-actions,.export-result",
+        "main,dialog,.bar-content,.tab-buttons,.export-sheet,.export-files,.export-actions,.export-result",
       )
       .evaluateAll((nodes) =>
         nodes
@@ -278,5 +291,16 @@ test("CSV出力を狭い画面とキーボードで操作できる", async ({ pa
   await accessible();
   await page.keyboard.press("Escape");
   await expect(open).toBeFocused();
+  await expect(open).toHaveAttribute("aria-expanded", "false");
+  await open.click();
   await expect(button(page, "CSV取込")).toBeVisible();
+  await layout();
+  await page.screenshot({ path: info.outputPath("tools-320.png"), animations: "disabled" });
+  await accessible();
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+  await expect(button(page, "CSV出力")).toHaveCount(0);
+  await open.click();
+  await page.getByRole("heading", { name: "立て替え合計" }).click();
+  await expect(open).toHaveAttribute("aria-expanded", "false");
 });

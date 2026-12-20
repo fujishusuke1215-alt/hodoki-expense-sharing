@@ -22,6 +22,7 @@ flowchart LR
 | --- | --- |
 | 最初の画面、参加者による金額の違い | [Home](../app/Home.tsx)・[サンプルデータ](../lib/sample.ts) |
 | 編集対象と更新結果の管理 | [GroupExperience](../app/GroupExperience.tsx)・[編集ダイアログ](../components/hodoki/EditorDialog.tsx) |
+| CSV取込・出力の入口とフォーカスの管理 | [その他メニュー](../components/hodoki/GroupTools.tsx) |
 | 誰が負担するか、いくら返したか | [分け方](../components/hodoki/SplitFields.tsx)・[入力フォーム](../components/hodoki/RecordForms.tsx) |
 | 端数配分、残高、精算の提案 | [splits.ts](../lib/splits.ts)・[精算表示](../components/hodoki/Settlement.tsx) |
 | メンバーや日程の増減、過去の割合の保持 | [group-changes.ts](../lib/group-changes.ts)・[設定フォーム](../components/hodoki/SettingsForms.tsx) |
@@ -32,6 +33,8 @@ flowchart LR
 | 記録の出力 | [範囲選択と保存](../components/hodoki/CsvExport.tsx)・[明細と収支の組み立て](../lib/export-ledger.ts)・[CSVとZIPの生成](../lib/export-files.ts) |
 
 ## 2. 誰がいくら負担するか
+
+新規の立て替えは「参加者を選ぶ」で始める。グループの負担割合が0%より大きい人にチェックを入れ、金額は選択した人数で均等に割る。保存すると明細ごとに参加者が固定される。グループの割合を参照したい場合は「グループ設定」を選ぶ。保存済みの明細を編集するときは、`shares: null` の場合を含め、保存した設定を復元する。[分け方の選択](../components/hodoki/SplitFields.tsx)・[操作テスト](../tests/e2e/demo.spec.ts)
 
 **分け方は明細単位**で決まる。立て替えた人と負担する人を分離しているので、幹事が自分の参加しなかった食事代を立て替えた場合にも対応できる。
 
@@ -97,6 +100,8 @@ D1の `groups` テーブルに1グループを1行で保存する。[最初の�
 | [GET /api/groups/{id}](../app/api/groups/%5Bid%5D/route.ts) | 共有リンクのID | 200。対象の `group` と、読み取り直後のサーバー時刻 `readAt`（UTC） |
 | [PUT /api/groups/{id}](../app/api/groups/%5Bid%5D/route.ts) | 読み込んだ `version` と変更後の `group` 全体 | 200。更新番号を1増やしたグループ |
 | [GET /api/groups/{id}/avatars/{photoId}](../app/api/groups/%5Bid%5D/avatars/%5BphotoId%5D/route.ts) | グループIDと現在の画像ID | 200。96×96ピクセルのPNG。参照のない画像は404 |
+
+[立て替えの入力画面](../components/hodoki/RecordForms.tsx)で追加した日程は、立て替えを保存するまで画面上の下書きに留める。日程IDを新しい日程と明細の両方に設定し、1回のPUTで同じ版のグループに保存する。キャンセルや他端末との競合で日程だけが残ることはない。[保存と競合のテスト](../tests/e2e/sharing.spec.ts)
 
 CSVからの作成では、空のグループを先に作らず、検証した日程と明細を含めて1行を挿入する。重複するIDでは上書きしない。既存のグループに追加する場合は通常の更新APIを使い、別の人の編集が先に保存された場合は取込を止める。
 

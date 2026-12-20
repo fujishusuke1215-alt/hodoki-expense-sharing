@@ -31,26 +31,8 @@ type Props = {
   demo: boolean;
   initialFilter: string;
   onRefresh: (next: ExpenseGroup) => void;
+  onClose: () => void;
 };
-
-export function CsvExportButton({ disabled, ...props }: Props & { disabled: boolean }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button
-        type="button"
-        className="btn small outline csv-open"
-        onClick={() => setOpen(true)}
-        disabled={disabled}
-        aria-haspopup="dialog"
-      >
-        <Download />
-        CSV出力
-      </button>
-      {open && <ExportDialog {...props} onClose={() => setOpen(false)} />}
-    </>
-  );
-}
 
 function downloadFile({
   data,
@@ -75,13 +57,7 @@ function downloadFile({
   }
 }
 
-function ExportDialog({
-  group,
-  initialFilter,
-  demo,
-  onRefresh,
-  onClose,
-}: Props & { onClose: () => void }) {
+export function CsvExportDialog({ group, initialFilter, demo, onRefresh, onClose }: Props) {
   const [filter, setFilter] = useState(initialFilter);
   const plan = useMemo(() => exportPlan(group, filter), [group, filter]);
   const [busy, setBusy] = useState<DownloadKind | null>(null);

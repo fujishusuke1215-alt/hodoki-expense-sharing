@@ -56,6 +56,74 @@ test("トップの例でカフェ代だけを切り替え、その結果から�
   expect(calls).toHaveLength(0);
 });
 
+test("新規は参加者で均等に割り、保存済みのグループ設定と個別の参加者は編集時に復元する", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  const form = page.getByRole("dialog");
+  const option = (name: string) => form.getByRole("button", { name, exact: true });
+  await page
+    .getByRole("button", { name: /グループの分け方/ })
+    .first()
+    .click();
+  await option("割合を指定").click();
+  await form.getByLabel("はるの割合").fill("80");
+  await form.getByLabel("そうたの割合").fill("0");
+  await form.getByLabel("みおの割合").fill("20");
+  await form.getByLabel("これまでの負担額を変えない").uncheck();
+  await option("分け方を保存").click();
+  await page.locator(".add-main").click();
+  await expect(option("参加者を選ぶ")).toHaveAttribute("aria-pressed", "true");
+  await form.getByLabel("金額（円）").fill("2000");
+  await expect(form.getByLabel("そうたを含める")).not.toBeChecked();
+  await expect(form.locator(".allocation strong")).toHaveText(["￥1,000", "￥0", "￥1,000"]);
+  await option("グループ設定").click();
+  await expect(form.locator(".allocation strong")).toHaveText(["￥1,600", "￥0", "￥400"]);
+  await option("参加者を選ぶ").click();
+  await form.getByLabel("はるを含める").uncheck();
+  await form.getByLabel("みおを含める").uncheck();
+  await expect(option("立て替えを保存")).toBeDisabled();
+  await expect(form.getByRole("alert")).toContainText("1人以上");
+  await option("キャンセル").click();
+  await page.getByText("海辺のランチ", { exact: true }).click();
+  await page.getByRole("button", { name: "海辺のランチを編集" }).click();
+  await expect(option("グループ設定")).toHaveAttribute("aria-pressed", "true");
+  await option("キャンセル").click();
+  await page.getByText("カフェ", { exact: true }).click();
+  await page.getByRole("button", { name: "カフェを編集" }).click();
+  await expect(option("参加者を選ぶ")).toHaveAttribute("aria-pressed", "true");
+  await expect(form.getByLabel("そうたを含める")).not.toBeChecked();
+  await expect(form.locator(".allocation strong")).toHaveText(["￥600", "￥0", "￥600"]);
+});
+
+test("選択中の日程から追加を始め、新しい日程をやめても元の日程と割合が残る", async ({ page }) => {
+  await page.goto("/demo");
+  await page.getByLabel("表示する日程").selectOption("outing");
+  await page.getByRole("button", { name: "この日の立て替えを追加" }).click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel("何に使った？").fill("ホテル代");
+  await form.getByLabel("金額（円）").fill("10000");
+  await form.getByRole("button", { name: "割合を指定" }).click();
+  for (const [name, value] of [
+    ["はる", "50"],
+    ["そうた", "20"],
+    ["みお", "30"],
+  ])
+    await form.getByLabel(name + "の割合").fill(value);
+  await form.getByRole("button", { name: "日程を追加" }).click();
+  await expect(form.getByLabel("日程の日付")).toHaveValue("2026-06-13");
+  await form.getByLabel("日程の日付").fill("2026-08-08");
+  await form.getByRole("button", { name: "追加をやめる" }).click();
+  await expect(form.getByRole("combobox", { name: "日程", exact: true })).toHaveValue("outing");
+  await expect(form.getByLabel("支払日")).toHaveValue("2026-06-13");
+  await expect(form.locator(".allocation strong")).toHaveText(["￥5,000", "￥2,000", "￥3,000"]);
+  await form.getByRole("button", { name: "立て替えを保存" }).click();
+  await expect(page.locator(".entry").filter({ hasText: "ホテル代" })).toContainText(
+    "鎌倉・江の島",
+  );
+  await expect(page.getByLabel("表示する日程").getByRole("option")).toHaveCount(3);
+});
+
 test("精算記録を編集・削除しても支出は変わらず、2件とも返せば精算完了になる", async ({ page }) => {
   await page.goto("/demo");
   const pay = async (name: string) => {
@@ -106,7 +174,10 @@ test("選んだ人だけで端数を配分し、明細の負担割合を変更�
   await page.locator(".add-main").click();
   await page.getByLabel("何に使った？").fill("おみやげ");
   await page.getByLabel("金額（円）").fill("１，００１");
-  await page.getByRole("button", { name: "参加者を選ぶ" }).click();
+  await expect(page.getByRole("button", { name: "参加者を選ぶ" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.getByLabel("そうたを含める").uncheck();
   await expect(page.locator(".allocation strong")).toHaveText(["￥501", "￥0", "￥500"]);
   await page.getByRole("button", { name: "立て替えを保存" }).click();

@@ -108,14 +108,21 @@ test("形式不正、確認前、キャンセルでは保存しない。ファ�
   expect(writes).toBe(0);
   await page.goto("/demo");
   await expect(page.locator(".entry")).toHaveCount(3);
+  await page.getByRole("button", { name: "その他" }).click();
+  await expect(page.getByRole("button", { name: "CSV出力" })).toBeVisible();
   await expect(page.getByRole("button", { name: "CSV取込" })).toHaveCount(0);
 });
+
+async function openImport(page: Page) {
+  await page.getByRole("button", { name: "その他" }).click();
+  await page.getByRole("button", { name: "CSV取込" }).click();
+}
 
 test("既存グループに別の日程として追加し、同じ明細の再取込で二重計上しない", async ({ page }) => {
   await openPreview(page, exampleCsv);
   await page.getByRole("button", { name: "取り込んで作成" }).click();
   await page.getByRole("button", { name: "メンバー 3" }).click();
-  await page.getByRole("button", { name: "CSV取込" }).click();
+  await openImport(page);
   await upload(page, header + "2026/06/23,入場料,JPY,1200,はる,あお/みお");
   await expect(page.locator(".import-members")).toContainText("追加 1人");
   await page.getByLabel("日程の名前").fill("水族館");
@@ -124,7 +131,7 @@ test("既存グループに別の日程として追加し、同じ明細の再�
   await expect(page.locator(".filter-status")).toContainText("表示中の1件");
   await expect(page.locator(".entry")).toHaveCount(1);
   await expect(page.locator(".summary-total")).toContainText("11,400");
-  await page.getByRole("button", { name: "CSV取込" }).click();
+  await openImport(page);
   await upload(page, exampleCsv);
   await expect(page.getByRole("alert")).toContainText("二重計上");
   await page.reload();
@@ -236,7 +243,7 @@ test("上限の30人・500件を取り込んだ後も写真を保存できる", 
 test("既存グループへの取込中に他の人が編集した場合は上書きしない", async ({ page, request }) => {
   await openPreview(page);
   await page.getByRole("button", { name: "取り込んで作成" }).click();
-  await page.getByRole("button", { name: "CSV取込" }).click();
+  await openImport(page);
   await upload(page, exampleCsv);
   await page.getByRole("checkbox").check();
   const endpoint = "/api/groups/" + page.url().split("/").at(-1);

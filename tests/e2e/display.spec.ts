@@ -7,7 +7,7 @@ async function fits(page: Page) {
     .toBeLessThanOrEqual(0);
   const errors = await page
     .locator(
-      "dialog[open],main,.plan-list,.ticket,.record-body,.switcher,.list-tools,.list-actions,.face-grid,.member-input",
+      "dialog[open],main,.bar-content,.group-actions,.plan-list,.ticket,.record-body,.switcher,.list-tools,.list-actions,.face-grid,.member-input,.expense-dates,.activity-label,.actions,.expense-form .form-pair",
     )
     .evaluateAll((nodes) =>
       nodes
@@ -49,6 +49,9 @@ test("トップ、入力、サンプル、精算記録の主要画面でアク�
   await expect(page.getByRole("heading", { name: "鎌倉日帰り旅" })).toBeVisible();
   await accessible(page);
   await page.locator(".add-main").click();
+  await accessible(page);
+  await page.getByRole("dialog").getByRole("button", { name: "日程を追加" }).click();
+  await accessible(page);
   await page.getByRole("button", { name: "割合を指定" }).click();
   await accessible(page);
   await page.keyboard.press("Escape");
@@ -98,6 +101,17 @@ for (const width of [320, 375, 390, 412, 768, 1024, 1280]) {
     await expect(page.getByLabel("支払日")).toHaveValue("2026-06-13");
     await page.getByLabel("何に使った？").fill("入場料");
     await page.getByLabel("金額（円）").fill("900");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("checkbox", { checked: true })).toHaveCount(3);
+    if (width >= 375) await expect(dialog.getByLabel("みおを含める")).toBeInViewport({ ratio: 1 });
+    await fits(page);
+    if ([320, 390, 1280].includes(width))
+      await page.screenshot({ path: info.outputPath("add.png"), animations: "disabled" });
+    await dialog.getByRole("button", { name: "日程を追加" }).click();
+    await dialog.getByLabel("日程の名前").fill("美術館巡り");
+    await fits(page);
+    if ([320, 390, 1280].includes(width))
+      await page.screenshot({ path: info.outputPath("new-activity.png"), animations: "disabled" });
     await page.getByRole("button", { name: "割合を指定" }).click();
     await fits(page);
     await page.getByRole("button", { name: "キャンセル" }).click();
@@ -174,6 +188,9 @@ test("30人の長い名前や大きい金額が小さな画面でも切れない
   await page.setViewportSize({ width: 320, height: 800 });
   await page.locator(".add-main").click();
   await page.getByLabel("金額（円）").fill("100000000");
+  await fits(page);
+  await page.getByRole("dialog").getByRole("button", { name: "日程を追加" }).click();
+  await fits(page);
   await page.getByRole("button", { name: "割合を指定" }).click();
   await fits(page);
   await page.keyboard.press("Escape");

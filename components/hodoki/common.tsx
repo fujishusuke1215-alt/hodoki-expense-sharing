@@ -192,6 +192,16 @@ export function Select({ children, ...props }: ComponentProps<"select">) {
   );
 }
 
+export function ActivityOptions({ activities }: { activities: Activity[] }) {
+  return [...activities]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map((activity) => (
+      <option value={activity.id} key={activity.id}>
+        {activity.title}（{activity.date}）
+      </option>
+    ));
+}
+
 export function ActivitySelect({
   activities,
   value,
@@ -206,13 +216,7 @@ export function ActivitySelect({
   return (
     <Select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="all">すべての日程</option>
-      {[...activities]
-        .sort((a, b) => b.date.localeCompare(a.date))
-        .map((a) => (
-          <option value={a.id} key={a.id}>
-            {a.title}（{a.date}）
-          </option>
-        ))}
+      <ActivityOptions activities={activities} />
       <option value="none">日程なし</option>
     </Select>
   );
@@ -334,19 +338,19 @@ export function Help() {
       <section>
         <h3>Walicaの履歴を移すには？</h3>
         <p>
-          Walicaの「CSVでダウンロード」で保存し、ホームの「WalicaのCSVを取り込む」から選びます。名前と精算額を確かめて「取り込んで作成」を押してください。作成済みのグループでは「CSV取込」から追加できます。
+          Walicaの「CSVでダウンロード」で保存し、ホームの「WalicaのCSVを取り込む」から選びます。名前と精算額を確かめて「取り込んで作成」を押してください。作成済みのグループに追加するときは、右上の「…」から「CSV取込」を選びます。
         </p>
       </section>
       <section>
         <h3>立て替えと精算の記録を残すには？</h3>
         <p>
-          グループの「CSV出力」で、必要な表を選ぶか、すべての表をZIPにまとめて保存できます。返した記録は「精算履歴」、まだ返す予定の金額は「これからの精算」で確認できます。記録の裏付けには領収書や送金明細も一緒に保管してください。
+          グループ画面の右上の「…」から「CSV出力」を選びます。必要な表を1つずつ保存するか、すべての表をZIPにまとめて保存できます。返した記録は「精算履歴」、まだ返す予定の金額は「これからの精算」で確認できます。領収書や送金明細も一緒に保管してください。
         </p>
       </section>
       <section>
         <h3>途中から合流した人がいるときは？</h3>
         <p>
-          「立て替えを追加」で「参加者を選ぶ」を押すと、その場にいた人だけで割れます。「割合を指定」なら、例えば大人2人と子ども1人で40%、40%、20%にもできます。
+          「立て替えを追加」を開くと、すぐに参加者を選べます。その場にいなかった人のチェックを外してください。「割合を指定」なら、例えば大人2人と子ども1人で40%、40%、20%にもできます。
         </p>
       </section>
       <section>
@@ -358,7 +362,7 @@ export function Help() {
       <section>
         <h3>同じメンバーでまた出かけたら？</h3>
         <p>
-          「日程を追加」で次の集まりを登録できます。一覧で日程を選び、「この日の立て替えを追加」を押すと支払日も入ります。精算には全日程の立て替えと、これまでに返したお金を使います。
+          「立て替えを追加」の中で「日程を追加」を選ぶと、集まりと最初の支払いを一緒に登録できます。2件目からは一覧の「この日の立て替えを追加」で日程と支払日が入ります。精算には全日程の立て替えと、これまでに返したお金を使います。
         </p>
       </section>
     </div>

@@ -5,7 +5,6 @@ import {
   BookOpen,
   Check,
   CircleAlert,
-  FileInput,
   History,
   Home,
   Pencil,
@@ -21,7 +20,8 @@ import type { ExpenseGroup } from "../lib/types";
 import { Conflict, loadGroup, remember, saveGroup, Uncertain } from "../lib/groups-client";
 import { FormError, Header, People, homePath } from "../components/hodoki/common";
 import { Expenses, PeopleList, Repayments } from "../components/hodoki/Lists";
-import { CsvExportButton } from "../components/hodoki/CsvExport";
+import { CsvExportDialog } from "../components/hodoki/CsvExport";
+import { GroupTools } from "../components/hodoki/GroupTools";
 import { IconGroup } from "../components/hodoki/Avatar";
 import { Settlement } from "../components/hodoki/Settlement";
 import EditorDialog from "../components/hodoki/EditorDialog";
@@ -29,6 +29,7 @@ import type { Editor } from "../components/hodoki/editor";
 
 type Source = { id: string; sample?: never } | { sample: ExpenseGroup; id?: never };
 type Tab = "expenses" | "members" | "repayments";
+type Panel = Editor | { kind: "export" };
 
 export default function GroupExperience({ id, sample }: Source) {
   const [initial, setInitial] = useState<ExpenseGroup | undefined>(sample);
@@ -90,7 +91,7 @@ function Book({ initial, demo }: { initial: ExpenseGroup; demo: boolean }) {
   const ledger = useMemo(() => calculateLedger(group), [group]);
   const [tab, setTab] = useState<Tab>("expenses");
   const [filter, setFilter] = useState("all");
-  const [editor, setEditor] = useState<Editor | null>(null);
+  const [editor, setEditor] = useState<Panel | null>(null);
   const [busy, setBusy] = useState(false);
   const [conflict, setConflict] = useState<ExpenseGroup | null>(null);
   const [error, setError] = useState("");
@@ -104,7 +105,7 @@ function Book({ initial, demo }: { initial: ExpenseGroup; demo: boolean }) {
     return () => window.clearTimeout(handle);
   }, [notice]);
 
-  function open(next: Editor) {
+  function open(next: Panel) {
     if (lock.current) return;
     setEditor(next);
     setNotice("");
@@ -156,7 +157,8 @@ function Book({ initial, demo }: { initial: ExpenseGroup; demo: boolean }) {
       if (editor?.kind === "expense") {
         const id = editor.item?.id ?? saved.expenses.at(-1)!.id;
         const outing = saved.expenses.find((e) => e.id === id)?.eventId;
-        if (filter !== "all" && filter !== (outing ?? "none")) setFilter("all");
+        if (outing && !group.activities.some((a) => a.id === outing)) setFilter(outing);
+        else if (filter !== "all" && filter !== (outing ?? "none")) setFilter("all");
         setTab("expenses");
       }
       if (editor?.kind === "expense" || editor?.kind === "activity") setSearchKey((k) => k + 1);
@@ -236,6 +238,11 @@ function Book({ initial, demo }: { initial: ExpenseGroup; demo: boolean }) {
             </button>
           </>
         )}
+        <GroupTools
+          disabled={busy}
+          onImport={demo ? undefined : () => open({ kind: "import" })}
+          onExport={() => open({ kind: "export" })}
+        />
       </Header>
       {demo && (
         <p className="demo-strip">
@@ -265,39 +272,14 @@ function Book({ initial, demo }: { initial: ExpenseGroup; demo: boolean }) {
         {!editor && <FormError message={error} />}
         <Settlement group={group} ledger={ledger} open={open} />
         <section className="records" aria-label="記録とメンバー">
-          <div className="records-header">
-            <div className="tab-buttons" role="group" aria-label="表示内容">
-              {tabs.map(({ id, label, icon: Icon }) => (
-                <button type="button" key={id} onClick={() => setTab(id)} aria-pressed={tab === id}>
-                  <Icon />
-                  {label}
-                  <span>{group[id].length}</span>
-                </button>
-              ))}
-            </div>
-            <div className="csv-tools">
-              {!demo && (
-                <button
-                  type="button"
-                  className="link-btn"
-                  onClick={() => open({ kind: "import" })}
-                  disabled={busy}
-                >
-                  <FileInput />
-                  CSV取込
-                </button>
-              )}
-              <CsvExportButton
-                group={group}
-                initialFilter={tab === "expenses" ? filter : "all"}
-                demo={demo}
-                disabled={busy}
-                onRefresh={(latest) => {
-                  accept(latest);
-                  setNotice("最新の内容を表示しました");
-                }}
-              />
-            </div>
+          <div className="tab-buttons" role="group" aria-label="表示内容">
+            {tabs.map(({ id, label, icon: Icon }) => (
+              <button type="button" key={id} onClick={() => setTab(id)} aria-pressed={tab === id}>
+                <Icon />
+                {label}
+                <span>{group[id].length}</span>
+              </button>
+            ))}
           </div>
           <div className="record-body">
             {tab === "expenses" && (
@@ -340,17 +322,30 @@ function Book({ initial, demo }: { initial: ExpenseGroup; demo: boolean }) {
           {notice}
         </div>
       )}
-      {editor && (
-        <EditorDialog
-          editor={editor}
+      {editor?.kind === "export" ? (
+        <CsvExportDialog
           group={group}
+          initialFilter={tab === "expenses" ? filter : "all"}
+          demo={demo}
           onClose={close}
-          onSave={save}
-          busy={busy}
-          onReset={reset}
-          error={error}
-          conflict={conflict}
+          onRefresh={(latest) => {
+            accept(latest);
+            setNotice("最新の内容を表示しました");
+          }}
         />
+      ) : (
+        editor && (
+          <EditorDialog
+            editor={editor}
+            group={group}
+            onClose={close}
+            onSave={save}
+            busy={busy}
+            onReset={reset}
+            error={error}
+            conflict={conflict}
+          />
+        )
       )}
     </div>
   );

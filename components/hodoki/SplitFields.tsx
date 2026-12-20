@@ -15,12 +15,22 @@ import type { ExpenseGroup } from "../../lib/types";
 import { Person } from "./common";
 
 type Mode = "group" | "even" | "custom";
-export function useSplit(group: ExpenseGroup, initial: Shares | null, defaults = false) {
+// A new expense has no saved split yet. A stored null is an explicit link
+// to the group's percentages and must survive reopening an old expense.
+export function useSplit(
+  group: ExpenseGroup,
+  initial: Shares | null | undefined,
+  defaults = false,
+) {
   const { members } = group;
   const ids = members.map((m) => m.id);
   const start = initial ?? group.shares;
-  const even = defaults ? evenlyAmongAll(start) : isEven(start);
-  const [mode, setMode] = useState<Mode>(initial === null ? "group" : even ? "even" : "custom");
+  const [mode, setMode] = useState<Mode>(() => {
+    if (initial === undefined) return "even";
+    if (initial === null) return "group";
+    const even = defaults ? evenlyAmongAll(initial) : isEven(initial);
+    return even ? "even" : "custom";
+  });
   const [selected, setSelected] = useState(() => ids.filter((id) => start[id] > 0));
   const [input, setInput] = useState<Record<string, string>>(() => {
     const rounded = toPercentages(start, members);
@@ -101,9 +111,9 @@ export function SplitFields({
         { mode: "custom", label: "割合を指定" },
       ]
     : [
-        { mode: "group", label: "グループ設定" },
         { mode: "even", label: "参加者を選ぶ" },
         { mode: "custom", label: "割合を指定" },
+        { mode: "group", label: "グループ設定" },
       ];
   const allEven = evenlyAmongAll(group.shares);
   return (
@@ -127,8 +137,12 @@ export function SplitFields({
           後からグループ設定を変えると、この明細にも反映できます。
         </p>
       )}
-      {mode === "even" && !defaults && (
-        <p className="hint">選んだ人だけで均等に割ります。立て替えた人を外すこともできます。</p>
+      {mode === "even" && !defaults && selected.length > 0 && (
+        <p className="hint">
+          {selected.length === 1
+            ? "選んだ1人が全額を負担します。"
+            : selected.length + "人で均等に割ります。支払った人も外せます。"}
+        </p>
       )}
       {mode === "custom" && (
         <div className="ratio-total">
