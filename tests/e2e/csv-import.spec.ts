@@ -114,6 +114,7 @@ test("形式不正、確認前、キャンセルでは保存しない。ファ�
 test("既存グループに別の日程として追加し、同じ明細の再取込で二重計上しない", async ({ page }) => {
   await openPreview(page, exampleCsv);
   await page.getByRole("button", { name: "取り込んで作成" }).click();
+  await page.getByRole("button", { name: "メンバー 3" }).click();
   await page.getByRole("button", { name: "CSV取込" }).click();
   await upload(page, header + "2026/06/23,入場料,JPY,1200,はる,あお/みお");
   await expect(page.locator(".import-members")).toContainText("追加 1人");

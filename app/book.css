@@ -281,7 +281,6 @@
 .tab-buttons {
   padding-inline: 1.65rem;
   gap: 1.68rem;
-  border-bottom: 1px solid var(--line);
 }
 .tab-buttons button {
   padding: 1.18rem 0.25rem 1rem;
@@ -362,11 +361,6 @@
 }
 .outing-filter .row-actions {
   flex: none;
-}
-@media (min-width: 1061px) {
-  .list-tools:has(.outing-filter):has(.list-actions > :nth-child(3)) .search-field {
-    width: clamp(208px, 20vw, 255px);
-  }
 }
 .filter-status {
   gap: 0.4rem;

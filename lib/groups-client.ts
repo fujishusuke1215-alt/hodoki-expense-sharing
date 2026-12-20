@@ -54,11 +54,7 @@ export class Conflict extends Error {
 export class NotFound extends Error {}
 export class Uncertain extends Error {}
 
-async function call(
-  url: string,
-  method: "GET" | "PUT" | "POST",
-  body?: unknown,
-): Promise<ExpenseGroup> {
+async function call(url: string, method: "GET" | "PUT" | "POST", body?: unknown) {
   const fallback =
     method === "GET"
       ? "グループを読み込めません。通信状況を確認してください。"
@@ -66,7 +62,7 @@ async function call(
         ? "グループの作成を確認できませんでした。通信状況を確認して、もう一度お試しください。"
         : "保存結果を確認できません。二重に記録しないように、最新の内容を確認してください。";
   let response: Response;
-  let data: { group?: ExpenseGroup; error?: string };
+  let data: { group?: ExpenseGroup; readAt?: string; error?: string };
   try {
     response = await fetch(url, {
       method,
@@ -84,13 +80,18 @@ async function call(
   if (response.status === 404) throw new NotFound(data?.error || "グループが見つかりません。");
   if (response.status >= 500) throw new Uncertain(fallback);
   if (!response.ok || !data?.group) throw new Error(data?.error || fallback);
-  return data.group;
+  return { group: data.group, readAt: data.readAt };
 }
 
 const endpoint = (id: string) => "/api/groups/" + encodeURIComponent(id);
-export const loadGroup = (id: string) => call(endpoint(id), "GET");
+export const loadSnapshot = (id: string) => call(endpoint(id), "GET");
+export const loadGroup = async (id: string) => (await loadSnapshot(id)).group;
 
-export function createImportedGroup({
+async function writeGroup(url: string, method: "POST" | "PUT", body: unknown) {
+  return (await call(url, method, body)).group;
+}
+
+export async function createImportedGroup({
   id,
   title,
   members,
@@ -99,22 +100,22 @@ export function createImportedGroup({
   expenses,
   repayments,
 }: ExpenseGroup) {
-  return call("/api/groups/import", "POST", {
+  return writeGroup("/api/groups/import", "POST", {
     id,
     group: { title, members, shares, activities, expenses, repayments },
   });
 }
 
-export function createGroup(title: string, drafts: MemberDraft[]) {
+export async function createGroup(title: string, drafts: MemberDraft[]) {
   const members = drafts.map((draft) => ({ ...draft, id: crypto.randomUUID() }));
-  return call("/api/groups", "POST", {
+  return writeGroup("/api/groups", "POST", {
     title,
     members,
     shares: equalShares(members.map((m) => m.id)),
   });
 }
 
-export function saveGroup({
+export async function saveGroup({
   id,
   version,
   title,
@@ -124,7 +125,7 @@ export function saveGroup({
   expenses,
   repayments,
 }: ExpenseGroup) {
-  return call(endpoint(id), "PUT", {
+  return writeGroup(endpoint(id), "PUT", {
     version,
     group: { title, members, shares, activities, expenses, repayments },
   });

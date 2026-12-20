@@ -50,3 +50,6 @@ yarn-error.log*
 
 # Local exports may contain private payment details.
 *.csv
+Hodoki_*.zip
+SHA256SUMS.txt
+00_記録の見方.txt

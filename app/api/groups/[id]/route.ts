@@ -18,7 +18,7 @@ export async function GET(_request: Request, context: RouteContext) {
   const { id } = await context.params;
   try {
     const group = await findGroup(id);
-    return group ? reply({ group }) : notFound();
+    return group ? reply({ group, readAt: new Date().toISOString() }) : notFound();
   } catch {
     return unavailable();
   }

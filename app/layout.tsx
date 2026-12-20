@@ -3,6 +3,7 @@ import "./globals.css";
 import "./home.css";
 import "./book.css";
 import "./import.css";
+import "./export.css";
 
 export const metadata: Metadata = {
   title: "Hodoki（ほどき）｜立て替えをみんなで記録できる割り勘アプリ",

@@ -8,7 +8,7 @@ import {
   type ReactNode,
   type ComponentProps,
 } from "react";
-import type { Member } from "../../lib/types";
+import type { Activity, Member } from "../../lib/types";
 import { Avatar } from "./Avatar";
 
 // Use document navigation between notebooks, the sample and home. A session
@@ -192,6 +192,32 @@ export function Select({ children, ...props }: ComponentProps<"select">) {
   );
 }
 
+export function ActivitySelect({
+  activities,
+  value,
+  label,
+  onChange,
+}: {
+  activities: Activity[];
+  value: string;
+  label: string;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <Select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="all">すべての日程</option>
+      {[...activities]
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .map((a) => (
+          <option value={a.id} key={a.id}>
+            {a.title}（{a.date}）
+          </option>
+        ))}
+      <option value="none">日程なし</option>
+    </Select>
+  );
+}
+
 export function DayField({
   value,
   onChange,
@@ -308,7 +334,13 @@ export function Help() {
       <section>
         <h3>Walicaの履歴を移すには？</h3>
         <p>
-          Walicaの「CSVでダウンロード」で保存し、ホームの「WalicaのCSVを取り込む」から選びます。名前と精算額を確かめて「取り込んで作成」を押してください。作成済みのグループでは「立て替え」の「CSV取込」から追加できます。
+          Walicaの「CSVでダウンロード」で保存し、ホームの「WalicaのCSVを取り込む」から選びます。名前と精算額を確かめて「取り込んで作成」を押してください。作成済みのグループでは「CSV取込」から追加できます。
+        </p>
+      </section>
+      <section>
+        <h3>立て替えと精算の記録を残すには？</h3>
+        <p>
+          グループの「CSV出力」で、必要な表を選ぶか、すべての表をZIPにまとめて保存できます。返した記録は「精算履歴」、まだ返す予定の金額は「これからの精算」で確認できます。記録の裏付けには領収書や送金明細も一緒に保管してください。
         </p>
       </section>
       <section>

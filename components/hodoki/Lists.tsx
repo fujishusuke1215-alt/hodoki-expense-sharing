@@ -3,7 +3,6 @@ import {
   ChevronDown,
   CircleHelp,
   Edit3,
-  FileInput,
   HandCoins,
   Plus,
   ReceiptText,
@@ -19,13 +18,14 @@ import type { Activity, Expense, ExpenseGroup } from "../../lib/types";
 import {
   formatYen,
   expenseAllocations,
+  expensesForActivity,
   formatPercent,
   isEven,
   type Ledger,
 } from "../../lib/splits";
 import { dayLabel, limits } from "../../lib/forms";
 import { removalReason } from "../../lib/group-changes";
-import { PaymentPair, Person, Select } from "./common";
+import { ActivitySelect, PaymentPair, Person } from "./common";
 import type { Editor } from "./editor";
 
 interface ListProps {
@@ -137,17 +137,15 @@ interface ExpensesProps extends ListProps {
   filter: string;
   setFilter: (id: string) => void;
   add: () => void;
-  allowImport: boolean;
 }
 
-export function Expenses({ group, open, filter, setFilter, add, allowImport }: ExpensesProps) {
+export function Expenses({ group, open, filter, setFilter, add }: ExpensesProps) {
   const [text, setText] = useState("");
   const search = text.trim().normalize("NFKC").toLowerCase();
   const activity = group.activities.find((a) => a.id === filter);
   const people = new Map(group.members.map((m) => [m.id, m.name]));
   const dates = new Map(group.activities.map((a) => [a.id, a]));
-  const expenses = group.expenses
-    .filter((e) => filter === "all" || (filter === "none" ? !e.eventId : e.eventId === filter))
+  const expenses = expensesForActivity(group.expenses, filter)
     .filter(
       (e) =>
         !search ||
@@ -181,21 +179,12 @@ export function Expenses({ group, open, filter, setFilter, add, allowImport }: E
         </div>
         {group.activities.length > 0 && (
           <div className="outing-filter">
-            <Select
-              aria-label="表示する日程"
+            <ActivitySelect
+              activities={group.activities}
+              label="表示する日程"
               value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            >
-              <option value="all">すべての日程</option>
-              {[...group.activities]
-                .sort((a, b) => b.date.localeCompare(a.date))
-                .map((a) => (
-                  <option value={a.id} key={a.id}>
-                    {a.title}（{a.date}）
-                  </option>
-                ))}
-              <option value="none">日程なし</option>
-            </Select>
+              onChange={setFilter}
+            />
             {activity && (
               <RowActions
                 label={activity.title}
@@ -206,12 +195,6 @@ export function Expenses({ group, open, filter, setFilter, add, allowImport }: E
           </div>
         )}
         <div className="list-actions" role="group" aria-label="日程と立て替えの追加">
-          {allowImport && (
-            <button type="button" className="link-btn" onClick={() => open({ kind: "import" })}>
-              <FileInput />
-              CSV取込
-            </button>
-          )}
           <button type="button" className="link-btn" onClick={() => open({ kind: "activity" })}>
             <CalendarPlus />
             日程を追加

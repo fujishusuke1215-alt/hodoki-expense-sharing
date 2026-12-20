@@ -20,8 +20,9 @@ function distribute(total: number, weights: number[]) {
   const order = numerators
     .map((n, i) => ({ i, remainder: n % denominator }))
     .sort((a, b) => b.remainder - a.remainder || a.i - b.i);
-  for (let i = 0; i < left; i++) parts[order[i].i]++;
-  return parts;
+  const extra = order.slice(0, left).map(({ i }) => i);
+  for (const i of extra) parts[i]++;
+  return { parts, extra };
 }
 
 function byMember(ids: string[], values: number[]): Shares {
@@ -52,17 +53,17 @@ export function evenlyAmongAll(shares: Shares) {
 // For a percentage editor only. Equal splits are never booked from this preview.
 export function toPercentages(weights: Shares, members: Member[]): Shares {
   const ids = members.map((m) => m.id);
-  const values = distribute(
+  const { parts } = distribute(
     10000,
     ids.map((id) => weights[id]),
   );
   return byMember(
     ids,
-    values.map((n) => n / 100),
+    parts.map((n) => n / 100),
   );
 }
 
-export function amountByPercent(amount: number, shares: Shares, members: Member[]): Shares {
+function splitByPercent(amount: number, shares: Shares, members: Member[]) {
   const ids = members.map((m) => m.id);
   const values = ids.map((id) => shares[id]);
   // Integer weights: amount <= 100,000,000 and weight <= 10,000.
@@ -72,23 +73,35 @@ export function amountByPercent(amount: number, shares: Shares, members: Member[
   else if (values.every((n) => Math.round(n * 100) / 100 === n))
     weights = values.map((n) => Math.round(n * 100));
   else weights = values; // Historical maps with extra precision.
-  return byMember(ids, distribute(amount, weights));
+  const { parts, extra } = distribute(amount, weights);
+  return { amounts: byMember(ids, parts), extra: extra.map((i) => ids[i]) };
 }
 
-export function expenseAllocations(
-  expense: Pick<Expense, "amount" | "shares" | "remainderTo">,
-  group: Pick<ExpenseGroup, "members" | "shares">,
-) {
+export function amountByPercent(amount: number, shares: Shares, members: Member[]): Shares {
+  return splitByPercent(amount, shares, members).amounts;
+}
+
+type SplitInput = Pick<Expense, "amount" | "shares" | "remainderTo">;
+type SplitGroup = Pick<ExpenseGroup, "members" | "shares">;
+
+// Export the extra yen from the actual allocation. Reconstructing it from a
+// rounded percentage could disagree with a third or an imported split.
+export function expenseBreakdown(expense: SplitInput, group: SplitGroup) {
   if (expense.remainderTo && expense.shares) {
     const shares = expense.shares;
     const extra = new Set(expense.remainderTo);
     const count = Object.values(shares).filter((n) => n > 0).length;
     const base = Math.floor(expense.amount / count);
-    return Object.fromEntries(
+    const amounts = Object.fromEntries(
       group.members.map(({ id }) => [id, shares[id] ? base + Number(extra.has(id)) : 0]),
     );
+    return { amounts, extra: expense.remainderTo };
   }
-  return amountByPercent(expense.amount, expense.shares ?? group.shares, group.members);
+  return splitByPercent(expense.amount, expense.shares ?? group.shares, group.members);
+}
+
+export function expenseAllocations(expense: SplitInput, group: SplitGroup) {
+  return expenseBreakdown(expense, group).amounts;
 }
 
 // Changing the label, date, payer or icon must not move a rounding yen.
@@ -154,6 +167,12 @@ export function calculateLedger(group: LedgerInput) {
 }
 
 export type Ledger = ReturnType<typeof calculateLedger>;
+
+export function expensesForActivity(expenses: Expense[], filter: string) {
+  return expenses.filter(
+    (e) => filter === "all" || (filter === "none" ? !e.eventId : e.eventId === filter),
+  );
+}
 
 export function settlementNote(title: string, ledger: Ledger) {
   const transfers = ledger.settlements.map(

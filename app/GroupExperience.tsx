@@ -5,6 +5,7 @@ import {
   BookOpen,
   Check,
   CircleAlert,
+  FileInput,
   History,
   Home,
   Pencil,
@@ -20,6 +21,7 @@ import type { ExpenseGroup } from "../lib/types";
 import { Conflict, loadGroup, remember, saveGroup, Uncertain } from "../lib/groups-client";
 import { FormError, Header, People, homePath } from "../components/hodoki/common";
 import { Expenses, PeopleList, Repayments } from "../components/hodoki/Lists";
+import { CsvExportButton } from "../components/hodoki/CsvExport";
 import { IconGroup } from "../components/hodoki/Avatar";
 import { Settlement } from "../components/hodoki/Settlement";
 import EditorDialog from "../components/hodoki/EditorDialog";
@@ -147,6 +149,7 @@ function Book({ initial, demo }: { initial: ExpenseGroup; demo: boolean }) {
       accept(saved);
       if (editor?.kind === "activity" && !editor.item) setFilter(saved.activities.at(-1)!.id);
       if (editor?.kind === "import") {
+        setTab("expenses");
         setFilter(saved.activities.at(-1)!.id);
         setSearchKey((k) => k + 1);
       }
@@ -262,14 +265,39 @@ function Book({ initial, demo }: { initial: ExpenseGroup; demo: boolean }) {
         {!editor && <FormError message={error} />}
         <Settlement group={group} ledger={ledger} open={open} />
         <section className="records" aria-label="記録とメンバー">
-          <div className="tab-buttons" role="group" aria-label="表示内容">
-            {tabs.map(({ id, label, icon: Icon }) => (
-              <button type="button" key={id} onClick={() => setTab(id)} aria-pressed={tab === id}>
-                <Icon />
-                {label}
-                <span>{group[id].length}</span>
-              </button>
-            ))}
+          <div className="records-header">
+            <div className="tab-buttons" role="group" aria-label="表示内容">
+              {tabs.map(({ id, label, icon: Icon }) => (
+                <button type="button" key={id} onClick={() => setTab(id)} aria-pressed={tab === id}>
+                  <Icon />
+                  {label}
+                  <span>{group[id].length}</span>
+                </button>
+              ))}
+            </div>
+            <div className="csv-tools">
+              {!demo && (
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => open({ kind: "import" })}
+                  disabled={busy}
+                >
+                  <FileInput />
+                  CSV取込
+                </button>
+              )}
+              <CsvExportButton
+                group={group}
+                initialFilter={tab === "expenses" ? filter : "all"}
+                demo={demo}
+                disabled={busy}
+                onRefresh={(latest) => {
+                  accept(latest);
+                  setNotice("最新の内容を表示しました");
+                }}
+              />
+            </div>
           </div>
           <div className="record-body">
             {tab === "expenses" && (
@@ -280,7 +308,6 @@ function Book({ initial, demo }: { initial: ExpenseGroup; demo: boolean }) {
                 filter={filter}
                 setFilter={setFilter}
                 add={add}
-                allowImport={!demo}
               />
             )}
             {tab === "members" && <PeopleList group={group} ledger={ledger} open={open} />}

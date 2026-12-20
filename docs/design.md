@@ -29,6 +29,7 @@ flowchart LR
 | APIの入力と永続化 | [本文の読み取り](../lib/group-api.ts)・[Zodスキーマ](../lib/group-input.ts)・[DB定義](../db/schema.ts) |
 | メンバーのアイコン | [選択画面](../components/hodoki/MemberIcon.tsx)・[切り抜き](../components/hodoki/PhotoCrop.tsx)・[画像の保存処理](../lib/avatar-store.ts) |
 | CSVの移行 | [確認画面](../components/hodoki/CsvImport.tsx)・[読取](../lib/walica-csv.ts)・[日程への変換](../lib/import-ledger.ts)・[端数配分](../lib/import-rounding.ts) |
+| 記録の出力 | [範囲選択と保存](../components/hodoki/CsvExport.tsx)・[明細と収支の組み立て](../lib/export-ledger.ts)・[CSVとZIPの生成](../lib/export-files.ts) |
 
 ## 2. 誰がいくら負担するか
 
@@ -93,7 +94,7 @@ D1の `groups` テーブルに1グループを1行で保存する。[最初の�
 | [POST /api/groups](../app/api/groups/route.ts) | `title`、`members`、`shares` | 201。明細、日程、精算履歴が空のグループ |
 | [GET /api/groups/import](../app/api/groups/import/route.ts) | なし | 200。架空の記入例をUTF-8のCSVで返す |
 | [POST /api/groups/import](../app/api/groups/import/route.ts) | 取込用の `id`、日程1件と明細を含む `group` | 201。全件を一度に保存。同じIDと日程で再試行した場合は200で保存済みの内容を返す |
-| [GET /api/groups/{id}](../app/api/groups/%5Bid%5D/route.ts) | 共有リンクのID | 200。対象のグループ |
+| [GET /api/groups/{id}](../app/api/groups/%5Bid%5D/route.ts) | 共有リンクのID | 200。対象の `group` と、読み取り直後のサーバー時刻 `readAt`（UTC） |
 | [PUT /api/groups/{id}](../app/api/groups/%5Bid%5D/route.ts) | 読み込んだ `version` と変更後の `group` 全体 | 200。更新番号を1増やしたグループ |
 | [GET /api/groups/{id}/avatars/{photoId}](../app/api/groups/%5Bid%5D/avatars/%5BphotoId%5D/route.ts) | グループIDと現在の画像ID | 200。96×96ピクセルのPNG。参照のない画像は404 |
 
@@ -135,6 +136,16 @@ sequenceDiagram
 | 409 競合 | 自分の入力と最新の記録を確認する |
 | 413 本文上限・415 形式不正 | グループを分ける、または `application/json` を指定する |
 | 503 保存先の障害 | 復旧後に保存結果を確かめてから再試行する |
+
+### 同じ時点の記録からCSVを作る
+
+共有グループではダウンロードのたびにキャッシュを使わずにGETし、画面で確認したグループと版が一致する場合に限り、その1回の応答から全表を作る。版が変わったときや通信に失敗したときは出力を止める。出力基準日時には `readAt` を日本時間に換算して使う。サンプルは例外で、端末のデータと時刻を使い、出力元とファイル名で区別する。ファイルの生成はブラウザー内で完結し、DBへの書き込みはない。
+
+明細と負担内訳は画面と同じ `expenseBreakdown` の配分結果を使う。取込時に余りの1円を誰に割り当てたかも再現し、表示用の割合から逆算しない。全日程の収支と精算案は同じ `calculateLedger` の結果を使う。精算履歴は保存済みの `repayments` だけを出力する。[各表の対応関係](requirements.md#csvで記録を残す)
+
+共有リンクのIDやアイコンは出力項目に含めない。グループの照合には、用途を表す固定文字列とIDを合わせたSHA-256の先頭20桁に `H-` を付けた番号を使う。文字列は引用符で囲み、引用符自体を二重にする。数式として扱われ得る文字列には先頭にアポストロフィを付け、負の残高などの数値はそのまま出力する。
+
+ZIP内には各CSVと解説のSHA-256を同梱し、保存するZIP全体または個別CSVの照合値は画面に表示する。電子署名や過去の全バージョンを保存する機能はない。
 
 ## 6. 共有リンクの扱い
 

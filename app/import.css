@@ -175,19 +175,8 @@
   .import-summary p {
     font-size: 0.875rem;
   }
-  .list-actions:has(:nth-child(3)) svg {
-    display: none;
-  }
 }
 @media (max-width: 380px) {
-  .list-actions:has(:nth-child(3)) {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.25rem;
-  }
-  .list-actions:has(:nth-child(3)) .btn {
-    grid-column: 1/-1;
-  }
   .import-plan .plan-names .avatar {
     display: none;
   }
