@@ -20,6 +20,7 @@ import { useState } from "react";
 import { Header, Dialog, Person, Help, CopyButton } from "../components/hodoki/common";
 import CreateGroup from "../components/hodoki/CreateGroup";
 import { ImportDialog } from "../components/hodoki/CsvImport";
+import { ToolsMenu } from "../components/hodoki/GroupTools";
 import { forget, recentGroups } from "../lib/groups-client";
 import { calculateLedger, formatYen } from "../lib/splits";
 import { exampleTrip } from "../lib/sample";
@@ -180,7 +181,7 @@ export default function Home({ creating, importing }: { creating: boolean; impor
     if (creating || importing) window.history.replaceState(window.history.state, "", "/");
   };
   return (
-    <>
+    <div className="home">
       <Header>
         <a className="nav-text" href="#guide">
           <CircleHelp />
@@ -190,22 +191,33 @@ export default function Home({ creating, importing }: { creating: boolean; impor
           <History />
           グループ履歴
         </button>
+        <ToolsMenu label="ホームの操作">
+          <button type="button" aria-haspopup="dialog" onClick={() => setModal("history")}>
+            <History />
+            グループ履歴
+          </button>
+          <button type="button" aria-haspopup="dialog" onClick={() => setModal("import")}>
+            <FileInput />
+            CSV取込
+          </button>
+          <a href="#guide">
+            <CircleHelp />
+            使い方
+          </a>
+        </ToolsMenu>
       </Header>
       <main id="main">
         <section className="hero wrap">
           <div className="pitch">
-            <p className="eyebrow">みんなで使える割り勘アプリ</p>
             <h1>
               誰が、誰に、
               <br />
               <em>いくら返す？</em>
             </h1>
             <p className="lead">
-              旅行も、いつものごはんも。
+              立て替えた人と金額を入力すると、
               <br />
-              立て替えた人と金額を入れるだけで、
-              <br />
-              返す相手と金額を自動で計算します。
+              返す相手と金額がわかります。
             </p>
             <div className="hero-actions">
               <button className="btn primary" type="button" onClick={() => setModal("create")}>
@@ -217,7 +229,7 @@ export default function Home({ creating, importing }: { creating: boolean; impor
                 サンプルで試す
               </a>
             </div>
-            <p className="hint">登録不要。リンクを共有して一緒に編集できます。</p>
+            <p className="hint">登録不要・リンクで共有</p>
             <button
               className="link-btn import-link"
               type="button"
@@ -229,7 +241,7 @@ export default function Home({ creating, importing }: { creating: boolean; impor
           </div>
           <picture className="art">
             <img
-              src="/kamakura.webp"
+              src="/kamakura-lunch.webp"
               alt="海辺のカフェでレシートとスマホを見ながら割り勘をする3人"
               width="1536"
               height="1024"
@@ -263,6 +275,6 @@ export default function Home({ creating, importing }: { creating: boolean; impor
           <HistoryList />
         </Dialog>
       )}
-    </>
+    </div>
   );
 }

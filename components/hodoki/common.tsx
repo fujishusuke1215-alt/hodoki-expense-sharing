@@ -18,7 +18,7 @@ export function Logo() {
   return (
     <a className="brand" href={homePath} aria-label="Hodoki ホーム">
       <i aria-hidden="true" />
-      hodoki<span>.</span>
+      Hodoki
     </a>
   );
 }
@@ -296,22 +296,22 @@ export function PaymentPair({
   // On narrow screens, keep the direction beside each long name.
   if (Array.from(from.name + to.name).length > 10) {
     return (
-      <div className="pair-lines">
+      <span className="pair-lines">
         <b>{from.name}</b>
         <span>から</span>
         <b>{to.name}</b>
         <span>へ</span>
-      </div>
+      </span>
     );
   }
   return (
-    <div className="plan-names">
+    <span className="plan-names">
       <Person member={from} members={members} />
       <span className="sr-only">から</span>
       <ArrowRight aria-hidden="true" className="direction" />
       <Person member={to} members={members} />
       <span className="sr-only">に</span>
-    </div>
+    </span>
   );
 }
 
@@ -356,7 +356,7 @@ export function Help() {
       <section>
         <h3>お金を返したら？</h3>
         <p>
-          現金や送金アプリで返した後に「精算を記録」を押します。一部だけ返したときは金額を変更してください。残りの金額を計算し直します。Hodokiからお金は送られません。
+          現金や送金アプリで返した後に、返した相手と金額が書かれた行を押します。一部だけ返したときは金額を変更して記録してください。残りの金額を計算し直します。Hodokiからお金は送られません。
         </p>
       </section>
       <section>

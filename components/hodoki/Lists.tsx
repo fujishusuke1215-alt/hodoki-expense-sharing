@@ -2,18 +2,21 @@ import {
   CalendarPlus,
   ChevronDown,
   CircleHelp,
+  Coffee,
   Edit3,
   HandCoins,
   Plus,
   ReceiptText,
   Search,
   Settings2,
+  TrainFront,
   Trash2,
   UserPlus,
   Users,
+  Utensils,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Activity, Expense, ExpenseGroup } from "../../lib/types";
 import {
   formatYen,
@@ -100,6 +103,13 @@ function SplitDetail({ group, item, open }: { item: Expense } & ListProps) {
   );
 }
 
+function ExpenseIcon({ title }: { title: string }) {
+  if (/カフェ|コーヒー|喫茶|お茶/.test(title)) return <Coffee />;
+  if (/電車|切符|新幹線|鉄道/.test(title)) return <TrainFront />;
+  if (/食事|ランチ|ディナー|ごはん|朝食|昼食|夕食/.test(title)) return <Utensils />;
+  return <ReceiptText />;
+}
+
 function ExpenseRow({
   item,
   group,
@@ -112,6 +122,9 @@ function ExpenseRow({
     <li className="entry">
       <details onToggle={(e) => setExpanded(e.currentTarget.open)}>
         <summary>
+          <span className="activity-icon" aria-hidden="true">
+            <ExpenseIcon title={item.title} />
+          </span>
           <div className="entry-info">
             <h3>{item.title}</h3>
             <small>
@@ -136,10 +149,10 @@ function ExpenseRow({
 interface ExpensesProps extends ListProps {
   filter: string;
   setFilter: (id: string) => void;
-  add: () => void;
+  addButton: ReactNode;
 }
 
-export function Expenses({ group, open, filter, setFilter, add }: ExpensesProps) {
+export function Expenses({ group, open, filter, setFilter, addButton }: ExpensesProps) {
   const [text, setText] = useState("");
   const search = text.trim().normalize("NFKC").toLowerCase();
   const activity = group.activities.find((a) => a.id === filter);
@@ -199,10 +212,7 @@ export function Expenses({ group, open, filter, setFilter, add }: ExpensesProps)
             <CalendarPlus />
             日程を追加
           </button>
-          <button className="btn primary small" type="button" onClick={add}>
-            <Plus />
-            {activity ? "この日の立て替えを追加" : "立て替えを追加"}
-          </button>
+          {addButton}
         </div>
       </div>
       {(filter !== "all" || search) && (

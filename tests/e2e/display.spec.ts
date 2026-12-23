@@ -7,7 +7,7 @@ async function fits(page: Page) {
     .toBeLessThanOrEqual(0);
   const errors = await page
     .locator(
-      "dialog[open],main,.bar-content,.group-actions,.plan-list,.ticket,.record-body,.switcher,.list-tools,.list-actions,.face-grid,.member-input,.expense-dates,.activity-label,.actions,.expense-form .form-pair",
+      "dialog[open],main,.bar-content,.group-actions,.plan-list,.plan-bottom,.record,.ticket,.record-body,.switcher,.list-tools,.list-actions,.face-grid,.member-input,.expense-dates,.activity-label,.actions,.expense-form .form-pair",
     )
     .evaluateAll((nodes) =>
       nodes
@@ -72,6 +72,75 @@ test("登録前の入力ミスを表示し、キーボードから閉じられ�
   await expect(form.getByRole("alert")).toContainText("同じ名前");
   await page.keyboard.press("Escape");
   await expect(form).toHaveCount(0);
+});
+
+test("スマホのホームメニューから履歴・取込・使い方を開き、閉じると元の位置に戻れる", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "サンプルで試す" })).toBeInViewport({ ratio: 1 });
+  const trigger = page.getByRole("button", { name: "その他" });
+  const menu = page.getByRole("group", { name: "ホームの操作" });
+  await trigger.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(menu.getByRole("button", { name: "グループ履歴" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "最近のグループ" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await trigger.click();
+  await menu.getByRole("button", { name: "CSV取込" }).click();
+  await expect(page.getByRole("heading", { name: "CSVからグループを作る" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await menu.getByRole("link", { name: "使い方" }).click();
+  await expect(page.getByRole("heading", { name: "使い方とよくある質問" })).toBeInViewport();
+  await expect(menu).toBeHidden();
+});
+
+test("スマホで残額と返す相手が一目でわかり、行から一部だけ返して日程別に追加できる", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/demo");
+  const balance = page.locator(".plan-bottom");
+  const total = page.locator(".summary-total strong");
+  await expect(balance).toHaveText("￥3,000");
+  await expect(total).toHaveText("￥10,200");
+  await expect(page.getByRole("heading", { name: /これからの精算.*2件/ })).toHaveCount(1);
+  expect((await balance.boundingBox())!.y).toBeLessThan((await total.boundingBox())!.y);
+  expect((await balance.boundingBox())!.height).toBeGreaterThan(
+    (await total.boundingBox())!.height,
+  );
+  const add = page.locator(".add-main");
+  await expect(add).toBeInViewport({ ratio: 1 });
+  const row = page.getByRole("button", { name: /みおからはるへの精算を記録.*2,400/ });
+  await expect(row.locator('[data-portrait="ponytail"]')).toBeVisible();
+  const names = (await row.locator(".plan-names").boundingBox())!;
+  const amount = (await row.locator(":scope > b").boundingBox())!;
+  expect(names.x + names.width).toBeLessThanOrEqual(amount.x);
+  expect(Math.abs(names.y + names.height / 2 - amount.y - amount.height / 2)).toBeLessThan(2);
+  await row.press("Enter");
+  await page.getByLabel("金額（円）").fill("1000");
+  await page.getByRole("button", { name: "精算記録を保存" }).click();
+  await expect(balance).toHaveText("￥2,000");
+  await expect(total).toHaveText("￥10,200");
+  await page.getByLabel("表示する日程").selectOption("outing");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.getByLabel("立て替えを検索").fill("切符");
+  await expect(page.locator(".entry")).toHaveCount(1);
+  await fits(page);
+  await page.locator(".entry summary").focus();
+  await page.keyboard.press("End");
+  await expect(add).toBeInViewport({ ratio: 1 });
+  await expect(add).toHaveText("この日の立て替えを追加");
+  await add.click();
+  await expect(page.getByLabel("支払日")).toHaveValue("2026-06-13");
+  await page.keyboard.press("Escape");
+  await expect(add).toBeFocused();
 });
 
 for (const width of [320, 375, 390, 412, 768, 1024, 1280]) {

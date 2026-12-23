@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  BookOpen,
   Check,
+  ChevronLeft,
   CircleAlert,
   History,
   Home,
@@ -200,6 +200,16 @@ function Book({ initial, demo }: { initial: ExpenseGroup; demo: boolean }) {
 
   const add = () =>
     open({ kind: "expense", activityId: group.activities.find((a) => a.id === filter)?.id });
+  const addButton = (
+    <div className="add-dock">
+      <button className="btn primary add-main" type="button" disabled={busy} onClick={add}>
+        <Plus />
+        {group.activities.some((a) => a.id === filter)
+          ? "この日の立て替えを追加"
+          : "立て替えを追加"}
+      </button>
+    </div>
+  );
   const tabs = [
     { id: "expenses", label: "立て替え", icon: ReceiptText },
     { id: "members", label: "メンバー", icon: Users },
@@ -208,33 +218,31 @@ function Book({ initial, demo }: { initial: ExpenseGroup; demo: boolean }) {
   return (
     <div className="book">
       <Header>
-        <a className="nav-text" href={homePath}>
-          <Home />
-          ホーム
+        <a className="nav-text home-link" href={homePath} aria-label="ホーム">
+          <ChevronLeft />
+          <span>ホーム</span>
         </a>
-        {demo ? (
-          <button
-            type="button"
-            className="btn outline small"
-            onClick={() => open({ kind: "reset" })}
-          >
-            <RotateCcw />
-            元に戻す
-          </button>
-        ) : (
+        {!demo && (
           <>
-            <button type="button" className="nav-text" onClick={refresh} disabled={busy}>
+            <button
+              type="button"
+              className="nav-text"
+              onClick={refresh}
+              disabled={busy}
+              aria-label={busy && !editor ? "更新中" : "更新"}
+            >
               <RefreshCw />
-              {busy && !editor ? "更新中" : "更新"}
+              <span>{busy && !editor ? "更新中" : "更新"}</span>
             </button>
             <button
               type="button"
-              className="btn primary small"
+              className="btn primary small share"
+              aria-label="共有"
               onClick={() => open({ kind: "share" })}
               disabled={busy}
             >
               <Share2 />
-              共有
+              <span>共有</span>
             </button>
           </>
         )}
@@ -244,12 +252,6 @@ function Book({ initial, demo }: { initial: ExpenseGroup; demo: boolean }) {
           onExport={() => open({ kind: "export" })}
         />
       </Header>
-      {demo && (
-        <p className="demo-strip">
-          <BookOpen />
-          <b>サンプル</b>変更はこの画面だけに反映されます。
-        </p>
-      )}
       <main className="wrap book-main" id="main">
         <div className="group-title">
           <div>
@@ -262,24 +264,35 @@ function Book({ initial, demo }: { initial: ExpenseGroup; demo: boolean }) {
             >
               <Pencil />
             </button>
-            <People members={group.members} />
           </div>
-          <button type="button" className="btn primary add-main" disabled={busy} onClick={add}>
-            <Plus />
-            立て替えを追加
-          </button>
+          <div className="group-members">
+            <People members={group.members} />
+            {demo && (
+              <div className="demo-strip">
+                <b>サンプル</b>
+                <span>変更はこの画面だけに反映されます。</span>
+                <button type="button" className="link-btn" onClick={() => open({ kind: "reset" })}>
+                  <RotateCcw />
+                  元に戻す
+                </button>
+              </div>
+            )}
+          </div>
         </div>
         {!editor && <FormError message={error} />}
         <Settlement group={group} ledger={ledger} open={open} />
         <section className="records" aria-label="記録とメンバー">
-          <div className="tab-buttons" role="group" aria-label="表示内容">
-            {tabs.map(({ id, label, icon: Icon }) => (
-              <button type="button" key={id} onClick={() => setTab(id)} aria-pressed={tab === id}>
-                <Icon />
-                {label}
-                <span>{group[id].length}</span>
-              </button>
-            ))}
+          <div className="record-header">
+            <div className="tab-buttons" role="group" aria-label="表示内容">
+              {tabs.map(({ id, label, icon: Icon }) => (
+                <button type="button" key={id} onClick={() => setTab(id)} aria-pressed={tab === id}>
+                  <Icon />
+                  {label}
+                  <span>{group[id].length}</span>
+                </button>
+              ))}
+            </div>
+            {tab !== "expenses" && addButton}
           </div>
           <div className="record-body">
             {tab === "expenses" && (
@@ -289,7 +302,7 @@ function Book({ initial, demo }: { initial: ExpenseGroup; demo: boolean }) {
                 open={open}
                 filter={filter}
                 setFilter={setFilter}
-                add={add}
+                addButton={addButton}
               />
             )}
             {tab === "members" && <PeopleList group={group} ledger={ledger} open={open} />}
